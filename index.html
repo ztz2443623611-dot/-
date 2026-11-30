@@ -4677,7 +4677,7 @@
     // Broadcast DEALING state first so seats show 0 cards, then play 3-round dealing animation
     hostBroadcastState();
     hostBroadcastEvent({ type: 'DEAL_FX', antes: anteEvents, dealOrder, intervalMs, flightMs });
-    if (app.state.seats.some(p => p && isBashayuName(p.name))) {
+    if (app.state.currentHand === 1 && app.state.seats.some(p => p && isBashayuName(p.name))) {
       hostBroadcastEvent({ type: 'BASHAYU_VIP_ANNOUNCE' });
     }
 
