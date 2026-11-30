@@ -3660,9 +3660,28 @@
   };
 
   const BASHAYU_AVATAR_URL = 'assets/bashayu_avatar.webp';
+  const STORAGE_SCHEMA_VERSION = 'v2026_100base';
+
+  function migrateLocalStorage() {
+    try {
+      if (localStorage.getItem('adie_zjh_schema_ver') !== STORAGE_SCHEMA_VERSION) {
+        const keepNick = localStorage.getItem('adie_zjh_nick');
+        const keepAvatar = localStorage.getItem('adie_zjh_avatar');
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && /adie|zjh|coin|chip|room|score/i.test(k)) keysToRemove.push(k);
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+        if (keepNick) localStorage.setItem('adie_zjh_nick', keepNick);
+        if (keepAvatar) localStorage.setItem('adie_zjh_avatar', keepAvatar);
+        localStorage.setItem('adie_zjh_schema_ver', STORAGE_SCHEMA_VERSION);
+      }
+    } catch (e) {}
+  }
 
   function isBashayuName(name) {
-    return typeof name === 'string' && name.includes('巴沙鱼');
+    return typeof name === 'string' && name.replace(/\s+/g, '').includes('巴沙鱼');
   }
 
   function getEffectiveAvatar(name, fallbackAvatar) {
@@ -4806,20 +4825,22 @@
 
     if (payload.action === 'call') {
       const req = getCallCostForPlayer(p, app.state.currentBlindBet);
-      const pay = Math.min(req, p.coins);
-      p.coins -= pay;
-      p.totalBet += pay;
-      app.state.pot += pay;
-      addVisualPotChips(pay);
-      p.lastAction = p.seen ? `明跟 ${pay}` : `闷跟 ${pay}`;
+      // Strict bankroll guard: forbid call when 0 chips or insufficient balance to cover full callCost
+      if (p.coins <= 0 || p.coins < req) return;
+      p.coins -= req;
+      p.totalBet += req;
+      app.state.pot += req;
+      addVisualPotChips(req);
+      p.lastAction = p.seen ? `明跟 ${req}` : `闷跟 ${req}`;
       p.lastActionId = Date.now() + Math.random();
       app.actedThisRound.add(p.seatIdx);
-      hostBroadcastEvent({ type: 'CHIP_FX', fromSeat: p.seatIdx, amount: pay });
+      hostBroadcastEvent({ type: 'CHIP_FX', fromSeat: p.seatIdx, amount: req });
       hostAdvanceTurn();
       return;
     }
 
     if (payload.action === 'raise') {
+      if (p.coins <= 0) return;
       const raiseAmount = Number(payload.raiseAmount || payload.blindTier);
       if (!RAISE_OPTIONS.includes(raiseAmount)) return;
       const minRequired = getCallCostForPlayer(p, app.state.currentBlindBet);
@@ -4827,21 +4848,22 @@
       const newBlind = p.seen ? (raiseAmount / 2) : raiseAmount;
       if (newBlind <= app.state.currentBlindBet || newBlind > MAX_BLIND_BET) return;
       app.state.currentBlindBet = newBlind;
-      const pay = Math.min(raiseAmount, p.coins);
-      p.coins -= pay;
-      p.totalBet += pay;
-      app.state.pot += pay;
-      addVisualPotChips(pay);
-      p.lastAction = `加注 ${pay}`;
+      p.coins -= raiseAmount;
+      p.totalBet += raiseAmount;
+      app.state.pot += raiseAmount;
+      addVisualPotChips(raiseAmount);
+      p.lastAction = `加注 ${raiseAmount}`;
       p.lastActionId = Date.now() + Math.random();
       app.actedThisRound.add(p.seatIdx);
-      hostBroadcastEvent({ type: 'CHIP_FX', fromSeat: p.seatIdx, amount: pay });
+      hostBroadcastEvent({ type: 'CHIP_FX', fromSeat: p.seatIdx, amount: raiseAmount });
       hostAdvanceTurn();
       return;
     }
 
     if (payload.action === 'pk') {
-      if (app.state.roundCount < 2) return;
+      const callCost = getCallCostForPlayer(p, app.state.currentBlindBet);
+      const isForcedShortStackPK = p.coins < callCost;
+      if (app.state.roundCount < 2 && !isForcedShortStackPK) return;
       const target = app.state.seats[payload.targetSeat];
       if (!target || target.seatIdx === p.seatIdx || !target.inHand || target.folded || target.eliminated) return;
 
@@ -4849,13 +4871,15 @@
       const activeBeforePK = hostGetActiveSeats();
       const isFinalPK = activeBeforePK.length === 2;
 
-      const req = getCallCostForPlayer(p, app.state.currentBlindBet) * 2;
-      const pay = Math.min(req, p.coins);
+      const req = callCost * 2;
+      const pay = Math.max(0, Math.min(req, p.coins));
       p.coins -= pay;
       p.totalBet += pay;
       app.state.pot += pay;
-      addVisualPotChips(pay);
-      p.lastAction = p.seen ? `比牌 ${pay}` : `闷开 ${pay}`;
+      if (pay > 0) addVisualPotChips(pay);
+      p.lastAction = isForcedShortStackPK
+        ? (pay > 0 ? `孤注比牌 ${pay}` : '孤注比牌')
+        : (p.seen ? `比牌 ${pay}` : `闷开 ${pay}`);
       p.lastActionId = Date.now() + Math.random();
       app.actedThisRound.add(p.seatIdx);
 
@@ -4965,7 +4989,7 @@
         hostPushLog(maskedPublicLog, 'pk');
       }
 
-      hostBroadcastEvent({ type: 'CHIP_FX', fromSeat: p.seatIdx, amount: pay });
+      if (pay > 0) hostBroadcastEvent({ type: 'CHIP_FX', fromSeat: p.seatIdx, amount: pay });
       hostBroadcastPKEvent(app.state.pkInfo);
       hostBroadcastState();
 
@@ -5200,9 +5224,10 @@
   function hostRunAI(ai) {
     const active = hostGetActiveSeats().filter(p => p.seatIdx !== ai.seatIdx);
     const ev = evaluateHand(ai.cards);
-    const canPK = app.state.roundCount >= 2 && active.length >= 1;
     const callCost = getCallCostForPlayer(ai, app.state.currentBlindBet);
-    const higherTiers = RAISE_OPTIONS.filter(amt => amt > callCost && amt <= ai.coins);
+    const canAffordCall = ai.coins > 0 && ai.coins >= callCost;
+    const canPK = (app.state.roundCount >= 2 || !canAffordCall) && active.length >= 1;
+    const higherTiers = canAffordCall ? RAISE_OPTIONS.filter(amt => amt > callCost && amt <= ai.coins) : [];
 
     let strength = 0.2;
     if (ev.type === 6) strength = 0.99;
@@ -5212,6 +5237,14 @@
     else if (ev.type === 2) strength = 0.45 + (ev.score[1] / 14) * 0.28;
     else strength = 0.12 + (ev.score[1] / 14) * 0.22;
     if (app.state.settings.allow235 && is235Offsuit(ai.cards)) strength = Math.max(strength, 0.38);
+
+    // Strict bankroll guard for AI: if insufficient balance to call, must PK all-in or fold
+    if (!canAffordCall) {
+      if (active.length >= 1 && (!ai.seen || strength >= 0.32 || Math.random() < 0.65)) {
+        return hostHandleAction(ai.id, { action: 'pk', targetSeat: pick(active).seatIdx });
+      }
+      return hostHandleAction(ai.id, { action: 'fold' });
+    }
 
     if (!ai.seen) {
       let lookProb = 0.35;
@@ -6250,23 +6283,36 @@
 
     const callCost = me ? getCallCostForPlayer(me, s.currentBlindBet) : s.currentBlindBet;
     const pkCost = callCost * 2;
+    const myCoins = me ? Math.max(0, Number(me.coins || 0)) : 0;
+    const canAffordCall = myCoins > 0 && myCoins >= callCost;
+    const isShortStackForcedPK = isMyTurn && !canAffordCall;
 
     btnLook.disabled = !(isMyTurn && !me.seen);
     btnLook.classList.toggle('highlight-turn', !btnLook.disabled);
     btnFold.disabled = !isMyTurn;
-    btnCall.disabled = !isMyTurn;
-    btnCall.classList.toggle('highlight-turn', isMyTurn);
+
+    // Strict bankroll guard: disable Call & Raise when 0 chips or balance < callCost
+    btnCall.disabled = !(isMyTurn && canAffordCall);
+    btnCall.classList.toggle('highlight-turn', !btnCall.disabled);
     $('call-label').textContent = me && me.seen ? '明跟' : '闷跟';
-    $('call-cost').textContent = isMyTurn ? `${Math.min(callCost, me.coins)}` : '--';
+    $('call-cost').textContent = !isMyTurn ? '--' : (canAffordCall ? `${callCost}` : '余额不足');
 
-    const validRaiseOptions = RAISE_OPTIONS.filter(amt => amt > callCost && me && amt <= me.coins);
+    const validRaiseOptions = canAffordCall
+      ? RAISE_OPTIONS.filter(amt => amt > callCost && amt <= myCoins)
+      : [];
     btnRaise.disabled = !(isMyTurn && validRaiseOptions.length > 0);
+    if (btnRaise.disabled) app.raiseOpen = false;
 
-    const canPK = isMyTurn && s.roundCount >= 2 && activeOthers.length >= 1;
+    const canPK = isMyTurn && activeOthers.length >= 1 && (s.roundCount >= 2 || isShortStackForcedPK);
     btnPk.disabled = !canPK;
-    $('pk-cost').textContent = s.roundCount < 2
-      ? '第2轮起'
-      : `${me && !me.seen ? '闷开 ' : ''}${Math.min(pkCost, me ? me.coins : pkCost)}`;
+    btnPk.classList.toggle('highlight-turn', isShortStackForcedPK && canPK);
+    if (isShortStackForcedPK && canPK) {
+      $('pk-cost').textContent = myCoins > 0 ? `孤注 ${myCoins}` : '孤注比牌';
+    } else if (s.roundCount < 2) {
+      $('pk-cost').textContent = '第2轮起';
+    } else {
+      $('pk-cost').textContent = `${me && !me.seen ? '闷开 ' : ''}${Math.min(pkCost, myCoins)}`;
+    }
 
     btnRefill.style.display = 'none';
 
@@ -6953,6 +6999,7 @@
   }
 
   function bindEvents() {
+    migrateLocalStorage();
     resolveCardBackAsset();
     initPasscodeGate();
     initLobbyAvatarPicker();
