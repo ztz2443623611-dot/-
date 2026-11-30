@@ -627,49 +627,80 @@
     border-color: #fff0c4;
   }
 
-  /* VIP Top-up Prank Option Card & Modal */
-  .topup-option-card {
-    background: linear-gradient(155deg, rgba(44, 34, 16, 0.92), rgba(16, 13, 8, 0.98));
-    border: 1.5px solid rgba(238, 202, 124, 0.68);
-    border-radius: 16px;
-    padding: 18px 16px;
+  /* VIP Top-up Prank 4-Tier Grid & Two-Stage Modals */
+  .topup-tier-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .topup-tier-card {
+    background: linear-gradient(155deg, rgba(34, 28, 16, 0.92), rgba(13, 12, 9, 0.98));
+    border: 1.5px solid rgba(226, 190, 118, 0.52);
+    border-radius: 14px;
+    padding: 13px 10px 11px;
     text-align: center;
     cursor: pointer;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 245, 214, 0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 245, 214, 0.22);
     transition: transform 0.14s, border-color 0.2s, box-shadow 0.2s;
   }
 
-  .topup-option-card:hover {
+  .topup-tier-card:hover {
     transform: translateY(-2px);
     border-color: var(--gold-bright);
-    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78), 0 0 28px rgba(226, 186, 100, 0.28);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.76), 0 0 22px rgba(226, 186, 100, 0.28);
   }
 
-  .topup-option-tag {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    color: #1c1203;
-    background: linear-gradient(180deg, #fae7bc, #c69a42);
-    border-radius: 999px;
-    padding: 2px 11px;
-    margin-bottom: 10px;
+  .topup-tier-card:active {
+    transform: scale(0.97);
   }
 
-  .topup-option-title {
+  .topup-tier-card.is-supreme {
+    background: linear-gradient(155deg, rgba(56, 40, 14, 0.95), rgba(20, 14, 6, 0.98));
+    border-color: rgba(248, 218, 142, 0.82);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7), 0 0 20px rgba(232, 192, 102, 0.22), inset 0 1px 0 rgba(255, 248, 224, 0.35);
+  }
+
+  .topup-tier-price {
     font-family: var(--font-serif);
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 900;
     color: var(--gold-bright);
-    letter-spacing: 1px;
-    margin-bottom: 6px;
+    line-height: 1.1;
   }
 
-  .topup-option-sub {
+  .topup-tier-name {
     font-size: 12px;
-    color: #b8af9b;
-    margin-bottom: 16px;
+    font-weight: 800;
+    color: #f3ead6;
+    letter-spacing: 0.4px;
+  }
+
+  .topup-tier-cta {
+    margin-top: 4px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: linear-gradient(180deg, #eed291, #b88a32);
+    color: #1a1103;
+    border: 1px solid #fff0c7;
+  }
+
+  .prank-btn-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .prank-btn-row button {
+    flex: 1;
+    padding: 10px 10px;
+    font-size: 13px;
   }
 
   .prank-big-title {
@@ -3423,29 +3454,58 @@
   </div>
 </div>
 
-<!-- VIP Top-up Prank Option Modal -->
+<!-- VIP Top-up Prank 4-Tier Option Modal -->
 <div class="modal-backdrop" id="topup-modal">
-  <div class="modal-box" style="max-width:380px;">
+  <div class="modal-box" style="max-width:410px;">
     <div class="modal-header">
       <h3>VIP 尊享充值</h3>
       <button class="modal-close" data-close="topup-modal">&times;</button>
     </div>
-    <div class="topup-option-card" id="btn-topup-leopard" role="button" tabindex="0">
-      <div class="topup-option-tag">MACAU VIP 限时尊享</div>
-      <div class="topup-option-title">充值一百元可得一副豹子</div>
-      <div class="topup-option-sub">贵宾厅专属发牌通道 · 一键直达天牌</div>
-      <button type="button" class="btn-gold" style="width:100%;">立即充值</button>
+    <div class="topup-tier-grid" id="topup-tier-grid">
+      <button type="button" class="topup-tier-card" data-topup-tier="5元一副对A">
+        <span class="topup-tier-price">5 元</span>
+        <span class="topup-tier-name">5 元一副对 A</span>
+        <span class="topup-tier-cta">立即充值</span>
+      </button>
+      <button type="button" class="topup-tier-card" data-topup-tier="10元一副顺子">
+        <span class="topup-tier-price">10 元</span>
+        <span class="topup-tier-name">10 元一副顺子</span>
+        <span class="topup-tier-cta">立即充值</span>
+      </button>
+      <button type="button" class="topup-tier-card" data-topup-tier="20元一副金花">
+        <span class="topup-tier-price">20 元</span>
+        <span class="topup-tier-name">20 元一副金花</span>
+        <span class="topup-tier-cta">立即充值</span>
+      </button>
+      <button type="button" class="topup-tier-card is-supreme" data-topup-tier="50元一副豹子">
+        <span class="topup-tier-price">50 元</span>
+        <span class="topup-tier-name">50 元一副豹子</span>
+        <span class="topup-tier-cta">立即充值</span>
+      </button>
     </div>
   </div>
 </div>
 
-<!-- VIP Top-up Prank Reveal Modal (Self Only) -->
+<!-- VIP Top-up Prank Stage 1 Modal (Self Only) -->
 <div class="modal-backdrop" id="topup-prank-modal">
   <div class="modal-box" style="max-width:360px; text-align:center;">
     <div class="lobby-crest" style="margin-bottom:4px;">VIP 温馨提示</div>
     <div class="prank-big-title">你还真想充啊？</div>
-    <div class="prank-sub-desc">本游戏仅供好友纯娱乐，绝无充值与作弊功能，<br/>而且刚才已经全房通告啦～</div>
-    <button type="button" class="btn-gold" id="btn-close-prank" style="width:100%;">算了 / 知道了</button>
+    <div class="prank-sub-desc">本游戏仅供好友纯娱乐，绝无充值与改牌功能，<br/>而且刚才已经全房通告啦～</div>
+    <div class="prank-btn-row">
+      <button type="button" class="btn-outline" id="btn-close-prank">算了，知道了</button>
+      <button type="button" class="btn-gold" id="btn-insist-topup">坚持充值</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIP Top-up Prank Stage 2 Modal (Self Only) -->
+<div class="modal-backdrop" id="topup-prank-modal-2">
+  <div class="modal-box" style="max-width:350px; text-align:center;">
+    <div class="lobby-crest" style="margin-bottom:4px;">VIP 灵魂拷问</div>
+    <div class="prank-big-title">还想充啊？</div>
+    <div class="prank-sub-desc">真的没有充值入口，乖乖凭实力和运气赢牌吧！</div>
+    <button type="button" class="btn-gold" id="btn-close-prank-2" style="width:100%;">不充了 / 算了</button>
   </div>
 </div>
 
@@ -5658,6 +5718,7 @@
     $('leaderboard-overlay').classList.remove('show');
     $('topup-modal').classList.remove('show');
     $('topup-prank-modal').classList.remove('show');
+    $('topup-prank-modal-2').classList.remove('show');
     $('prank-announce-bar').classList.remove('show');
     $('seats-layer').innerHTML = '';
     $('game-app').style.display = 'none';
@@ -6737,7 +6798,9 @@
       $('battle-log-drawer').classList.remove('show');
       $('topup-modal').classList.add('show');
     });
-    $('btn-topup-leopard').addEventListener('click', () => {
+    $('topup-tier-grid').addEventListener('click', e => {
+      const card = e.target.closest('[data-topup-tier]');
+      if (!card) return;
       sound.init();
       $('topup-modal').classList.remove('show');
       $('topup-prank-modal').classList.add('show');
@@ -6745,7 +6808,7 @@
       const myNick = (meSeat && meSeat.name) || app.myName || '贵宾';
       if (app.mode === 'client') {
         if (app.hostConn && app.hostConn.open) {
-          try { app.hostConn.send({ type: 'PRANK_TOPUP', name: myNick }); } catch (e) {}
+          try { app.hostConn.send({ type: 'PRANK_TOPUP', name: myNick }); } catch (err) {}
         } else {
           showPrankAnnouncement(myNick);
         }
@@ -6754,6 +6817,11 @@
       }
     });
     $('btn-close-prank').addEventListener('click', () => $('topup-prank-modal').classList.remove('show'));
+    $('btn-insist-topup').addEventListener('click', () => {
+      $('topup-prank-modal').classList.remove('show');
+      $('topup-prank-modal-2').classList.add('show');
+    });
+    $('btn-close-prank-2').addEventListener('click', () => $('topup-prank-modal-2').classList.remove('show'));
     $('btn-leave').addEventListener('click', () => {
       if (confirm('确定要退出当前牌桌返回贵宾大厅吗？')) leaveGameToLobby();
     });
