@@ -3403,12 +3403,12 @@
   /* ================================================================
    * 6. HOST GAME LOGIC (STRICT 4-RULE PRIVACY PRESERVED)
    * ================================================================ */
-  function hostPushLog(publicText, kind = 'normal', privateText = null, privateViewers = null) {
+  function hostPushLog(publicText, kind = 'normal', privateText = null, privateViewers = null, perViewerText = null) {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const ss = String(now.getSeconds()).padStart(2, '0');
-    app.state.battleLog.unshift({ time: `${hh}:${mm}:${ss}`, kind, publicText, privateText, privateViewers });
+    app.state.battleLog.unshift({ time: `${hh}:${mm}:${ss}`, kind, publicText, privateText, privateViewers, perViewerText });
     if (app.state.battleLog.length > 35) app.state.battleLog.length = 35;
   }
 
@@ -3839,7 +3839,7 @@
       p.totalBet += pay;
       app.state.pot += pay;
       addVisualPotChips(pay);
-      p.lastAction = `比牌 ${pay}`;
+      p.lastAction = p.seen ? `比牌 ${pay}` : `闷开 ${pay}`;
       p.lastActionId = Date.now() + Math.random();
       app.actedThisRound.add(p.seatIdx);
 
@@ -3852,28 +3852,46 @@
       const loser = cmp > 0 ? target : p;
       const winnerEval = winner === p ? evalAttacker : evalDefender;
       const loserEval = loser === p ? evalAttacker : evalDefender;
+      const loserCardsText = loser === p ? attackerCardsText : defenderCardsText;
 
       // Strict Blind PK (闷开) & Final-2 Confidentiality Rules:
       // - Never flip `seen` to true for an unseen player!
-      // - Mid-game PK (!isFinalPK): a participant can see both hands ONLY if they have ALREADY looked (seen === true).
-      //   * Unseen attacker vs seen defender -> ONLY defender sees attacker's cards; attacker sees NOTHING & stays blind.
-      //   * Unseen vs unseen (double blind) -> NEITHER sees any cards; winner stays blind.
-      // - Final 2-player deciding PK (isFinalPK): ONLY the two finalists mutually reveal cards to each other (folded/eliminated players still cannot see).
-      const pkCardViewers = [];
+      // - Final 2-player deciding PK (isFinalPK): ONLY the two finalists mutually reveal both hands to each other (third parties still cannot see).
+      // - Mid-game PK (!isFinalPK):
+      //   * An already-seen participant sees BOTH hands (including an unseen opponent's hand).
+      //   * An unseen winner stays completely blind (sees NEITHER own nor opponent's cards).
+      //   * An unseen loser (eliminated) MUST immediately see THEIR OWN 3 cards only (never opponent's cards, never leaked to third parties).
+      const attackerViewerSet = new Set();
+      const defenderViewerSet = new Set();
+      const fullCardViewers = [];
+
       if (isFinalPK) {
-        pkCardViewers.push(p.id, target.id);
+        attackerViewerSet.add(p.id);
+        attackerViewerSet.add(target.id);
+        defenderViewerSet.add(p.id);
+        defenderViewerSet.add(target.id);
+        fullCardViewers.push(p.id, target.id);
         p.revealedTo.add(p.id);
         p.revealedTo.add(target.id);
         target.revealedTo.add(target.id);
         target.revealedTo.add(p.id);
       } else {
         if (p.seen) {
-          pkCardViewers.push(p.id);
+          attackerViewerSet.add(p.id);
+          defenderViewerSet.add(p.id);
+          fullCardViewers.push(p.id);
           target.revealedTo.add(p.id);
         }
         if (target.seen) {
-          pkCardViewers.push(target.id);
+          attackerViewerSet.add(target.id);
+          defenderViewerSet.add(target.id);
+          fullCardViewers.push(target.id);
           p.revealedTo.add(target.id);
+        }
+        if (!loser.seen) {
+          loser.revealedTo.add(loser.id);
+          if (loser.id === p.id) attackerViewerSet.add(p.id);
+          else defenderViewerSet.add(target.id);
         }
       }
 
@@ -3887,7 +3905,9 @@
         isFinalPK,
         isBlindPK,
         isDoubleBlind,
-        cardViewers: pkCardViewers,
+        cardViewers: fullCardViewers,
+        attackerCardViewers: Array.from(attackerViewerSet),
+        defenderCardViewers: Array.from(defenderViewerSet),
         attackerId: p.id,
         attackerSeat: p.seatIdx,
         attackerName: p.name,
@@ -3915,11 +3935,15 @@
       const pkModeTag = isFinalPK ? '终局决胜比牌' : (isDoubleBlind ? '双盲比牌' : (isBlindPK ? '闷牌盲比' : '局中私密比牌'));
       const fullDetailLog = `${pkModeTag}：「${p.name}」[${attackerCardsText} · ${evalAttacker.label}] VS 「${target.name}」[${defenderCardsText} · ${evalDefender.label}] → 「${winner.name}」胜出，「${loser.name}」淘汰。`;
       const maskedPublicLog = isDoubleBlind && !isFinalPK
-        ? `双盲比牌：「${p.name}」与「${target.name}」闷牌互比 → 「${winner.name}」胜出，「${loser.name}」淘汰（双方均未看牌，手牌保密）。`
+        ? `双盲比牌：「${p.name}」与「${target.name}」闷牌互比 → 「${winner.name}」胜出，「${loser.name}」淘汰（手牌保密）。`
         : `${pkModeTag}：「${p.name}」与「${target.name}」比牌 → 「${winner.name}」胜出，「${loser.name}」淘汰（手牌保密）。`;
 
-      if (pkCardViewers.length > 0) {
-        hostPushLog(maskedPublicLog, 'pk', fullDetailLog, pkCardViewers);
+      const perViewerLog = (!isFinalPK && !loser.seen)
+        ? { [loser.id]: `${pkModeTag}：「${winner.name}」胜出，您[${loserCardsText} · ${loserEval.label}]比牌淘汰（对方手牌保密）。` }
+        : null;
+
+      if (fullCardViewers.length > 0 || perViewerLog) {
+        hostPushLog(maskedPublicLog, 'pk', fullCardViewers.length > 0 ? fullDetailLog : null, fullCardViewers.length > 0 ? fullCardViewers : null, perViewerLog);
       } else {
         hostPushLog(maskedPublicLog, 'pk');
       }
@@ -4233,38 +4257,50 @@
    * ================================================================ */
   function sanitizePKInfoFor(pkInfo, recipientId) {
     if (!pkInfo) return null;
-    const viewers = Array.isArray(pkInfo.cardViewers) ? pkInfo.cardViewers : [];
-    const canSee = viewers.includes(recipientId);
+    const attackerViewers = Array.isArray(pkInfo.attackerCardViewers)
+      ? pkInfo.attackerCardViewers
+      : (Array.isArray(pkInfo.cardViewers) ? pkInfo.cardViewers : []);
+    const defenderViewers = Array.isArray(pkInfo.defenderCardViewers)
+      ? pkInfo.defenderCardViewers
+      : (Array.isArray(pkInfo.cardViewers) ? pkInfo.cardViewers : []);
+    const attackerCardsVisible = attackerViewers.includes(recipientId);
+    const defenderCardsVisible = defenderViewers.includes(recipientId);
+    const cardsVisible = attackerCardsVisible && defenderCardsVisible;
+    const anyCardsVisible = attackerCardsVisible || defenderCardsVisible;
     const isParticipant = recipientId === pkInfo.attackerId || recipientId === pkInfo.defenderId;
-    if (canSee) {
-      return { ...pkInfo, cardsVisible: true, isParticipant };
-    }
+    const winnerIsAttacker = pkInfo.winnerSeat === pkInfo.attackerSeat;
+    const winnerCardsVisible = winnerIsAttacker ? attackerCardsVisible : defenderCardsVisible;
+    const loserCardsVisible = winnerIsAttacker ? defenderCardsVisible : attackerCardsVisible;
+
     return {
       isFinalPK: !!pkInfo.isFinalPK,
       isBlindPK: !!pkInfo.isBlindPK,
       isDoubleBlind: !!pkInfo.isDoubleBlind,
-      cardsVisible: false,
+      cardsVisible,
+      anyCardsVisible,
+      attackerCardsVisible,
+      defenderCardsVisible,
       isParticipant,
       attackerSeat: pkInfo.attackerSeat,
       attackerName: pkInfo.attackerName,
       attackerAvatar: pkInfo.attackerAvatar,
       attackerSeen: !!pkInfo.attackerSeen,
-      attackerCards: [],
-      attackerHandLabel: '',
-      attackerCardsText: '',
+      attackerCards: attackerCardsVisible ? pkInfo.attackerCards : [],
+      attackerHandLabel: attackerCardsVisible ? pkInfo.attackerHandLabel : '',
+      attackerCardsText: attackerCardsVisible ? pkInfo.attackerCardsText : '',
       defenderSeat: pkInfo.defenderSeat,
       defenderName: pkInfo.defenderName,
       defenderAvatar: pkInfo.defenderAvatar,
       defenderSeen: !!pkInfo.defenderSeen,
-      defenderCards: [],
-      defenderHandLabel: '',
-      defenderCardsText: '',
+      defenderCards: defenderCardsVisible ? pkInfo.defenderCards : [],
+      defenderHandLabel: defenderCardsVisible ? pkInfo.defenderHandLabel : '',
+      defenderCardsText: defenderCardsVisible ? pkInfo.defenderCardsText : '',
       winnerSeat: pkInfo.winnerSeat,
       loserSeat: pkInfo.loserSeat,
       winnerName: pkInfo.winnerName,
       loserName: pkInfo.loserName,
-      winnerHandLabel: '',
-      loserHandLabel: ''
+      winnerHandLabel: winnerCardsVisible ? pkInfo.winnerHandLabel : '',
+      loserHandLabel: loserCardsVisible ? pkInfo.loserHandLabel : ''
     };
   }
 
@@ -4284,6 +4320,9 @@
 
   function buildSanitizedStateFor(recipientId) {
     const sanitizedLog = app.state.battleLog.map(entry => {
+      if (entry.perViewerText && Object.prototype.hasOwnProperty.call(entry.perViewerText, recipientId)) {
+        return { time: entry.time, kind: entry.kind, text: entry.perViewerText[recipientId] };
+      }
       const usePrivate = entry.privateText && entry.privateViewers && entry.privateViewers.includes(recipientId);
       return { time: entry.time, kind: entry.kind, text: usePrivate ? entry.privateText : entry.publicText };
     });
@@ -5198,7 +5237,9 @@
 
     const canPK = isMyTurn && s.roundCount >= 2 && activeOthers.length >= 1;
     btnPk.disabled = !canPK;
-    $('pk-cost').textContent = s.roundCount < 2 ? '第2轮起' : `${Math.min(pkCost, me ? me.coins : pkCost)}`;
+    $('pk-cost').textContent = s.roundCount < 2
+      ? '第2轮起'
+      : `${me && !me.seen ? '闷开 ' : ''}${Math.min(pkCost, me ? me.coins : pkCost)}`;
 
     btnRefill.style.display = 'none';
 
@@ -5436,18 +5477,27 @@
     $('pk-right-avatar').src = pkInfo.defenderAvatar;
     $('pk-right-name').textContent = pkInfo.defenderName;
 
+    const showAttacker = typeof pkInfo.attackerCardsVisible === 'boolean' ? pkInfo.attackerCardsVisible : !!pkInfo.cardsVisible;
+    const showDefender = typeof pkInfo.defenderCardsVisible === 'boolean' ? pkInfo.defenderCardsVisible : !!pkInfo.cardsVisible;
+    const showBoth = showAttacker && showDefender;
+    const showSelfOnly = !showBoth && (showAttacker || showDefender);
+
     if (pkInfo.isFinalPK) {
-      headerBadge.textContent = pkInfo.cardsVisible
+      headerBadge.textContent = showBoth
         ? '终局决胜比牌 · 当事人互相亮牌'
         : '终局决胜比牌 · 仅决胜双方可见';
     } else if (pkInfo.isDoubleBlind) {
-      headerBadge.textContent = '双盲比牌 · 全程扣牌系统判胜负';
+      headerBadge.textContent = showSelfOnly
+        ? '双盲比牌 · 淘汰亮出己方底牌'
+        : '双盲比牌 · 全程扣牌系统判胜负';
     } else if (pkInfo.isBlindPK) {
-      headerBadge.textContent = pkInfo.cardsVisible
+      headerBadge.textContent = showBoth
         ? '闷牌盲比 · 仅已看牌方可见'
-        : (pkInfo.isParticipant ? '闷牌盲比 · 未看牌保持扣牌' : '局中私密比牌 · 手牌保密');
+        : (showSelfOnly
+          ? '闷牌盲比 · 淘汰亮出己方底牌'
+          : (pkInfo.isParticipant ? '闷牌盲比 · 胜出继续保持闷牌' : '局中私密比牌 · 手牌保密'));
     } else {
-      headerBadge.textContent = pkInfo.cardsVisible
+      headerBadge.textContent = showBoth
         ? '局中私密比牌 · 仅双方可见'
         : '局中私密比牌 · 手牌保密';
     }
@@ -5457,9 +5507,9 @@
     rightCardsEl.className = 'pk-cards-row';
     leftCardsEl.innerHTML = backs;
     rightCardsEl.innerHTML = backs;
-    leftHandEl.textContent = pkInfo.cardsVisible ? '翻牌中...' : (pkInfo.isBlindPK && pkInfo.isParticipant ? '闷牌扣置' : '暗牌保密');
-    rightHandEl.textContent = pkInfo.cardsVisible ? '翻牌中...' : (pkInfo.isBlindPK && pkInfo.isParticipant ? '闷牌扣置' : '暗牌保密');
-    banner.textContent = pkInfo.cardsVisible ? '正在翻开双方底牌...' : '系统正在核算双方牌型大小...';
+    leftHandEl.textContent = showAttacker ? '翻牌中...' : (pkInfo.isBlindPK && pkInfo.isParticipant && !pkInfo.attackerSeen ? '闷牌扣置' : '暗牌保密');
+    rightHandEl.textContent = showDefender ? '翻牌中...' : (pkInfo.isBlindPK && pkInfo.isParticipant && !pkInfo.defenderSeen ? '闷牌扣置' : '暗牌保密');
+    banner.textContent = showBoth ? '正在翻开双方底牌...' : (showSelfOnly ? '正在翻开己方底牌...' : '系统正在核算双方牌型大小...');
     progressFill.style.width = '100%';
     closeBtn.textContent = '跳过 / 继续 (6s)';
 
@@ -5470,20 +5520,28 @@
     const dCards = [...(pkInfo.defenderCards || [])].sort((a, b) => b.rank - a.rank);
 
     app.pkOverlayTimers.push(setTimeout(() => {
-      if (pkInfo.cardsVisible && aCards.length === 3 && dCards.length === 3) {
+      let flippedAny = false;
+      if (showAttacker && aCards.length === 3) {
         const aEv = evaluateHand(aCards);
-        const dEv = evaluateHand(dCards);
         if (aEv.type >= 4) leftCardsEl.classList.add('premium-hand');
-        if (dEv.type >= 4) rightCardsEl.classList.add('premium-hand');
         leftCardsEl.innerHTML = aCards.map(c => renderCardHTML(c, true)).join('');
-        rightCardsEl.innerHTML = dCards.map(c => renderCardHTML(c, true)).join('');
         leftHandEl.textContent = pkInfo.attackerHandLabel || '';
-        rightHandEl.textContent = pkInfo.defenderHandLabel || '';
-        sound.playDeal();
+        flippedAny = true;
       } else {
-        leftHandEl.textContent = pkInfo.isBlindPK && pkInfo.isParticipant ? '保持闷牌' : '手牌保密';
-        rightHandEl.textContent = pkInfo.isBlindPK && pkInfo.isParticipant ? '保持闷牌' : '手牌保密';
+        leftHandEl.textContent = (pkInfo.isBlindPK && pkInfo.isParticipant && !pkInfo.attackerSeen) ? '保持闷牌' : '手牌保密';
       }
+
+      if (showDefender && dCards.length === 3) {
+        const dEv = evaluateHand(dCards);
+        if (dEv.type >= 4) rightCardsEl.classList.add('premium-hand');
+        rightCardsEl.innerHTML = dCards.map(c => renderCardHTML(c, true)).join('');
+        rightHandEl.textContent = pkInfo.defenderHandLabel || '';
+        flippedAny = true;
+      } else {
+        rightHandEl.textContent = (pkInfo.isBlindPK && pkInfo.isParticipant && !pkInfo.defenderSeen) ? '保持闷牌' : '手牌保密';
+      }
+
+      if (flippedAny) sound.playDeal();
     }, 360));
 
     app.pkOverlayTimers.push(setTimeout(() => {
@@ -5491,9 +5549,11 @@
       if (attackerWon) { left.classList.add('winner'); right.classList.add('loser'); }
       else { right.classList.add('winner'); left.classList.add('loser'); }
 
-      if (pkInfo.cardsVisible) {
+      if (showBoth) {
         const scopeTag = pkInfo.isFinalPK ? '【终局亮牌】' : (pkInfo.isBlindPK ? '【已看牌方可见】' : '【仅双方可见】');
         banner.textContent = `${scopeTag}「${pkInfo.winnerName}」(${pkInfo.winnerHandLabel}) 击败 「${pkInfo.loserName}」(${pkInfo.loserHandLabel})`;
+      } else if (showSelfOnly) {
+        banner.textContent = `【淘汰自亮】「${pkInfo.winnerName}」胜出，您(${pkInfo.loserHandLabel})遗憾淘汰（对方手牌保密）`;
       } else if (pkInfo.isBlindPK && pkInfo.isParticipant && !pkInfo.isFinalPK) {
         banner.textContent = `【闷开判定】「${pkInfo.winnerName}」胜出，「${pkInfo.loserName}」淘汰（胜者继续保持闷牌）`;
       } else {
