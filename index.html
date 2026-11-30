@@ -3228,7 +3228,7 @@
     </div>
 
     <div id="lobby-status" class="status-box"></div>
-    <p class="lobby-disclaimer">免责声明：本游戏仅供好友间纯虚拟积分娱乐，无任何充值、兑换及提现功能，严禁传播，严禁用于任何形式的赌博行为。</p>
+    <p class="lobby-disclaimer">免责声明：本游戏仅供好友间纯虚拟积分娱乐，无任何充值、兑换及提现功能，严禁传播，严禁用于任何形式的赌博行为。 · v2.2</p>
   </div>
 </div>
 
@@ -3344,7 +3344,7 @@
   <footer class="action-bar">
     <div id="raise-popover"></div>
     <div id="pk-cancel-bar">
-      <span>请点击牌桌上任意一位未弃牌对手进行比牌</span>
+      <span id="pk-cancel-tip">请点击牌桌上任意一位未弃牌对手进行比牌</span>
       <button class="btn-outline" id="btn-cancel-pk" style="padding:3px 10px; font-size:12px;">取消</button>
     </div>
 
@@ -6294,6 +6294,7 @@
     if (btnRaise.disabled) app.raiseOpen = false;
 
     const canPK = isMyTurn && activeOthers.length >= 1 && (s.roundCount >= 2 || isShortStackForcedPK);
+    const actualPKPay = Math.min(pkCost, myCoins);
     btnPk.disabled = !canPK;
     btnPk.classList.toggle('highlight-turn', isShortStackForcedPK && canPK);
     if (isShortStackForcedPK && canPK) {
@@ -6301,7 +6302,11 @@
     } else if (s.roundCount < 2) {
       $('pk-cost').textContent = '第2轮起';
     } else {
-      $('pk-cost').textContent = `${me && !me.seen ? '闷开 ' : ''}${Math.min(pkCost, myCoins)}`;
+      $('pk-cost').textContent = `${me && !me.seen ? '闷开 ' : ''}${actualPKPay}`;
+    }
+    const pkTip = $('pk-cancel-tip');
+    if (pkTip) {
+      pkTip.textContent = `请点击牌桌上任意一位未弃牌对手进行比牌（消耗 ${actualPKPay} 分）`;
     }
 
     const pop = $('raise-popover');
