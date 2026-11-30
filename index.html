@@ -1505,6 +1505,20 @@
     inset: 4px;
   }
 
+  /* Bashayu Exclusive Card Back (Strictly per-card owner, never table-wide) */
+  html.has-bashayu-card-img .card.card-back.is-bashayu-card,
+  html.has-bashayu-card-img .flying-card.is-bashayu-card {
+    background-image:
+      var(--bashayu-card-img, none),
+      linear-gradient(155deg, #4a1019 0%, #26080d 55%, #120406 100%);
+    background-size: cover, auto;
+    background-position: center;
+  }
+
+  html.has-bashayu-card-img .card.card-back.is-bashayu-card::after {
+    display: none;
+  }
+
   /* Ivory Paper HD Card Face with 3D Flip + Gold Sheen Sweep */
   .card.card-face {
     background: linear-gradient(155deg, #fffdf9 0%, #f5efe2 64%, #e6ddcb 100%);
@@ -3192,7 +3206,7 @@
     </div>
 
     <div class="form-group">
-      <label><span>选择贵宾形象</span><span style="color:#8f8a7e; font-weight:400;">10 款真人级头像</span></label>
+      <label><span>选择贵宾形象</span><span id="avatar-picker-hint" style="color:#8f8a7e; font-weight:400;">10 款真人级头像</span></label>
       <div class="avatar-picker-grid" id="avatar-picker-grid"></div>
     </div>
 
@@ -3623,6 +3637,7 @@
     img.dataset.origSrc = orig;
     const base = orig.replace(/\.(webp|png|jpg|jpeg)$/i, '');
     const candidates = [base + '.WEBP', base + '.png', base + '.jpg'];
+    if (/bashayu_avatar/i.test(orig)) candidates.push('assets/avatar_1.webp');
     if (step < candidates.length) {
       img.dataset.fbStep = String(step + 1);
       img.src = candidates[step];
@@ -3636,11 +3651,19 @@
   const vipAssets = {
     defaultCardBackUrl: null,
     bashayuTableUrl: null,
-    bashayuCardUrl: null
+    bashayuCardUrl: null,
+    bashayuAvatarUrl: null
   };
 
   function isBashayuName(name) {
     return typeof name === 'string' && name.includes('巴沙鱼');
+  }
+
+  function resolvePlayerAvatar(name, fallbackAvatar) {
+    if (isBashayuName(name)) {
+      return vipAssets.bashayuAvatarUrl || 'assets/bashayu_avatar.webp';
+    }
+    return fallbackAvatar;
   }
 
   function probeFirstAsset(candidates, onSuccess, onFail) {
@@ -3679,17 +3702,21 @@
       useBashayuTable ? `url('${vipAssets.bashayuTableUrl}')` : "url('assets/table_bg.webp')"
     );
 
-    // 2. Exclusive card back: visible to ALL players in the room whenever ANY seated player includes "巴沙鱼"
-    const roomHasBashayu = inGame && seats.some(p => p && isBashayuName(p.name));
-    if (roomHasBashayu && vipAssets.bashayuCardUrl) {
-      document.documentElement.style.setProperty('--card-back-img', `url('${vipAssets.bashayuCardUrl}')`);
-      document.documentElement.classList.add('has-card-back-img');
-    } else if (vipAssets.defaultCardBackUrl) {
+    // 2. Default card back stays default card_back.webp; Bashayu card back is applied per-owner via .is-bashayu-card
+    if (vipAssets.defaultCardBackUrl) {
       document.documentElement.style.setProperty('--card-back-img', `url('${vipAssets.defaultCardBackUrl}')`);
       document.documentElement.classList.add('has-card-back-img');
     } else {
       document.documentElement.classList.remove('has-card-back-img');
       document.documentElement.style.setProperty('--card-back-img', 'none');
+    }
+
+    if (vipAssets.bashayuCardUrl) {
+      document.documentElement.style.setProperty('--bashayu-card-img', `url('${vipAssets.bashayuCardUrl}')`);
+      document.documentElement.classList.add('has-bashayu-card-img');
+    } else {
+      document.documentElement.classList.remove('has-bashayu-card-img');
+      document.documentElement.style.setProperty('--bashayu-card-img', 'none');
     }
   }
 
@@ -3717,6 +3744,13 @@
       url => {
         vipAssets.bashayuCardUrl = url;
         syncBashayuTheme();
+      }
+    );
+    probeFirstAsset(
+      ['assets/bashayu_avatar.webp', 'assets/bashayu_avatar.WEBP', 'assets/bashayu_avatar.png', 'assets/bashayu_avatar.jpg'],
+      url => {
+        vipAssets.bashayuAvatarUrl = url;
+        if (typeof syncLobbyBashayuAvatarHint === 'function') syncLobbyBashayuAvatarHint();
       }
     );
   }
@@ -4294,11 +4328,14 @@
   }
 
   function createPlayerObj({ seatIdx, id, name, avatar, isAI = false, aiType = null, isHost = false }) {
+    const finalAvatar = isBashayuName(name)
+      ? resolvePlayerAvatar(name, pickUniqueAvatar(avatar))
+      : pickUniqueAvatar(avatar);
     return {
       seatIdx,
       id,
       name,
-      avatar: pickUniqueAvatar(avatar),
+      avatar: finalAvatar,
       isAI,
       aiType,
       isHost,
@@ -6047,8 +6084,8 @@
     }).join('');
   }
 
-  function renderCardHTML(card, faceUp) {
-    if (!faceUp || !card) return '<div class="card card-back"></div>';
+  function renderCardHTML(card, faceUp, isBashayuOwner = false) {
+    if (!faceUp || !card) return `<div class="card card-back${isBashayuOwner ? ' is-bashayu-card' : ''}"></div>`;
     const isRed = card.suit === 1 || card.suit === 3;
     const rankStr = RANK_LABELS[card.rank];
     const suitStr = SUITS[card.suit];
@@ -6141,8 +6178,9 @@
           const isPremium = ev && ev.type >= 4; // 金花 / 同花顺 / 豹子
           const handTag = showFace ? `<div class="hand-rank-tag">${ev.label}</div>` : '';
           const stamp = p.eliminated ? `<div class="eliminated-stamp"><span>淘汰</span></div>` : '';
+          const isBashayuOwner = isBashayuName(p.name);
           const rowCls = ['cards-row', showFace && !isSelf ? 'revealed-cards' : '', isPremium ? 'premium-hand' : ''].filter(Boolean).join(' ');
-          cardsHtml = `<div class="seat-cards-box"><div class="${rowCls}">${cArr.map(c => renderCardHTML(c, showFace)).join('')}${stamp}</div>${handTag}</div>`;
+          cardsHtml = `<div class="seat-cards-box"><div class="${rowCls}">${cArr.map(c => renderCardHTML(c, showFace, isBashayuOwner)).join('')}${stamp}</div>${handTag}</div>`;
         }
       }
 
@@ -6318,8 +6356,9 @@
         const delay = (round * order.length + pIdx) * intervalMs;
         const tid = setTimeout(() => {
           const target = getSeatCenterXY(seatIdx);
+          const targetSeatObj = viewState && viewState.seats ? viewState.seats[seatIdx] : null;
           const card = document.createElement('div');
-          card.className = 'flying-card';
+          card.className = (targetSeatObj && isBashayuName(targetSeatObj.name)) ? 'flying-card is-bashayu-card' : 'flying-card';
           const x0 = center.x - 17;
           const y0 = center.y - 24;
           const x2 = target.x - 17 + (round - 1) * 12;
@@ -6475,11 +6514,12 @@
         : '局中私密比牌 · 手牌保密';
     }
 
-    const backs = [null, null, null].map(() => renderCardHTML(null, false)).join('');
+    const leftBacks = [null, null, null].map(() => renderCardHTML(null, false, isBashayuName(pkInfo.attackerName))).join('');
+    const rightBacks = [null, null, null].map(() => renderCardHTML(null, false, isBashayuName(pkInfo.defenderName))).join('');
     leftCardsEl.className = 'pk-cards-row';
     rightCardsEl.className = 'pk-cards-row';
-    leftCardsEl.innerHTML = backs;
-    rightCardsEl.innerHTML = backs;
+    leftCardsEl.innerHTML = leftBacks;
+    rightCardsEl.innerHTML = rightBacks;
     leftHandEl.textContent = showAttacker ? '翻牌中...' : (pkInfo.isBlindPK && pkInfo.isParticipant && !pkInfo.attackerSeen ? '闷牌扣置' : '暗牌保密');
     rightHandEl.textContent = showDefender ? '翻牌中...' : (pkInfo.isBlindPK && pkInfo.isParticipant && !pkInfo.defenderSeen ? '闷牌扣置' : '暗牌保密');
     banner.textContent = showBoth ? '正在翻开双方底牌...' : (showSelfOnly ? '正在翻开己方底牌...' : '系统正在核算双方牌型大小...');
@@ -6878,6 +6918,21 @@
     setTimeout(() => { try { input.focus(); } catch (e) {} }, 120);
   }
 
+  function syncLobbyBashayuAvatarHint() {
+    const hint = $('avatar-picker-hint');
+    const nickInput = $('nickname-input');
+    if (!hint || !nickInput) return;
+    if (isBashayuName(nickInput.value) && vipAssets.bashayuAvatarUrl) {
+      hint.textContent = '已自动启用 VVVVIP 巴沙鱼专属头像';
+      hint.style.color = '#fae7bc';
+      hint.style.fontWeight = '700';
+    } else {
+      hint.textContent = '10 款真人级头像';
+      hint.style.color = '#8f8a7e';
+      hint.style.fontWeight = '400';
+    }
+  }
+
   function bindEvents() {
     resolveCardBackAsset();
     initPasscodeGate();
@@ -6887,8 +6942,10 @@
     let savedNick = '';
     try { savedNick = localStorage.getItem('adie_zjh_nick') || ''; } catch (e) {}
     $('nickname-input').value = savedNick || pick(RANDOM_NAMES);
+    syncLobbyBashayuAvatarHint();
+    $('nickname-input').addEventListener('input', syncLobbyBashayuAvatarHint);
 
-    $('btn-rand-name').addEventListener('click', () => { $('nickname-input').value = pick(RANDOM_NAMES); });
+    $('btn-rand-name').addEventListener('click', () => { $('nickname-input').value = pick(RANDOM_NAMES); syncLobbyBashayuAvatarHint(); });
     $('btn-create-room').addEventListener('click', startHostRoom);
     $('btn-solo-mode').addEventListener('click', startSoloMode);
     $('btn-join-room').addEventListener('click', () => joinRemoteRoom($('room-code-input').value));
