@@ -2715,6 +2715,19 @@
   @keyframes popWin { to { transform: translate(-50%, -50%) scale(1); } }
   .win-title { font-family: var(--font-serif); font-size: 22px; font-weight: 900; color: var(--gold-bright); margin-bottom: 6px; letter-spacing: 1px; }
   .win-detail { font-size: 13px; color: #e6dfd0; }
+  .win-bonus {
+    margin-top: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(246, 214, 134, 0.22), rgba(168, 120, 32, 0.18));
+    border: 1px solid rgba(248, 218, 142, 0.65);
+    color: #fff3c4;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.5;
+    display: none;
+  }
+  .win-bonus.show { display: block; }
 
   .modal-backdrop {
     position: fixed;
@@ -3228,7 +3241,7 @@
     </div>
 
     <div id="lobby-status" class="status-box"></div>
-    <p class="lobby-disclaimer">免责声明：本游戏仅供好友间纯虚拟积分娱乐，无任何充值、兑换及提现功能，严禁传播，严禁用于任何形式的赌博行为。 · v2.2</p>
+    <p class="lobby-disclaimer">免责声明：本游戏仅供好友间纯虚拟积分娱乐，无任何充值、兑换及提现功能，严禁传播，严禁用于任何形式的赌博行为。 · v2.3</p>
   </div>
 </div>
 
@@ -3366,7 +3379,7 @@
     </button>
     <button class="act-btn act-pk" id="btn-act-pk" disabled>
       <span>比牌</span>
-      <small id="pk-cost">第2轮起</small>
+      <small id="pk-cost">--</small>
     </button>
   </footer>
 </div>
@@ -3422,6 +3435,7 @@
 <div id="winner-toast">
   <div class="win-title" id="win-title">赢家通吃</div>
   <div class="win-detail" id="win-detail"></div>
+  <div class="win-bonus" id="win-bonus"></div>
 </div>
 
 <!-- First-Hand 3D Luxury Dice Dealer Roll Overlay -->
@@ -3520,7 +3534,8 @@
         未看牌（闷牌）为<strong>暗注</strong>，看牌后为<strong>明注（暗注 × 2）</strong>；固定加注档位为 10 / 20 / 30 / 40。
       </p>
       <p><strong>3. 比牌与亮牌保密规则：</strong><br/>
-        · 第 2 轮起可支付当前等额跟注费用（1 倍跟注价）发起比牌，牌型完全相同时发起者判负。<br/>
+        · 第 1 轮起即可支付当前等额跟注费用（1 倍跟注价）发起比牌（含未看牌直接闷开），牌型完全相同时发起者判负。<br/>
+        · <strong>闷过豹子喜钱</strong>：本局在未看牌状态下执行过闷注（闷跟/闷加/闷开）且终局未弃牌持「豹子」者，其余本局参局玩家每人额外赔付 20 分。<br/>
         · <strong>局中比牌仅限双方互看</strong>，其他在局玩家与旁观者看不到牌面，且到整局结束亦不向他人公开。<br/>
         · 仅在<strong>最后两名未弃牌玩家进行终局决胜比牌</strong>时，向全桌公开这两人的手牌。<br/>
         · 其余玩家全部弃牌、仅剩 1 人直接获胜时，赢家手牌全程保密绝不亮出。
@@ -3613,6 +3628,7 @@
     BASE_BLIND_BET: 5,                     // 首轮基准闷注（明跟为暗注 × 2）
     MAX_BLIND_BET: 40,                     // 单注封顶上限
     RAISE_OPTIONS: [10, 20, 30, 40],       // 固定加注档位（单机与联机统一）
+    BLIND_LEOPARD_BONUS: 20,               // 闷过豹子终局喜钱（其余参局玩家每人额外赔付分数）
     TURN_SECONDS: 25,                      // 单回合操作倒计时（秒）
     PEER_PREFIX: 'ADIEZJH-',               // PeerJS 联机房间 ID 前缀
     BGM_DEFAULT_SRC: './bgm.mp3',          // 默认背景音乐路径
@@ -4412,6 +4428,7 @@
       folded: false,
       eliminated: false,
       seen: false,
+      hasBetBlind: false,
       publicReveal: false,
       revealedTo: new Set(),
       cards: [],
@@ -4701,6 +4718,7 @@
         p.folded = false;
         p.eliminated = false;
         p.seen = false;
+        p.hasBetBlind = isDealer;
         p.publicReveal = false;
         p.revealedTo = new Set();
         p.coins -= openBet;
@@ -4716,6 +4734,7 @@
         p.inHand = false;
         p.folded = false;
         p.eliminated = false;
+        p.hasBetBlind = false;
         p.publicReveal = false;
         p.revealedTo = new Set();
         p.cards = [];
@@ -4880,6 +4899,7 @@
       const req = getCallCostForPlayer(p, app.state.currentBlindBet);
       // Strict bankroll guard: forbid call when 0 chips or insufficient balance to cover full callCost
       if (p.coins <= 0 || p.coins < req) return;
+      if (!p.seen) p.hasBetBlind = true;
       p.coins -= req;
       p.totalBet += req;
       app.state.pot += req;
@@ -4896,6 +4916,7 @@
       const raiseAmount = Number(payload.raiseAmount || payload.blindTier);
       const resolved = resolveRaiseOption(p, app.state.currentBlindBet, raiseAmount);
       if (!resolved) return;
+      if (!p.seen) p.hasBetBlind = true;
       app.state.currentBlindBet = resolved.nextBlindBet;
       p.coins -= resolved.payAmount;
       p.totalBet += resolved.payAmount;
@@ -4912,9 +4933,9 @@
     if (payload.action === 'pk') {
       const callCost = getCallCostForPlayer(p, app.state.currentBlindBet);
       const isForcedShortStackPK = p.coins < callCost;
-      if (app.state.roundCount < 2 && !isForcedShortStackPK) return;
       const target = app.state.seats[payload.targetSeat];
       if (!target || target.seatIdx === p.seatIdx || !target.inHand || target.folded || target.eliminated) return;
+      if (!p.seen) p.hasBetBlind = true;
 
       // Strict Privacy Rules 1, 2, 3:
       const activeBeforePK = hostGetActiveSeats();
@@ -5077,7 +5098,29 @@
     app.state.phase = 'SHOWDOWN';
     app.state.turnSeat = -1;
 
-    // Final 2-player PK publicly reveals both finalists' hands to ALL players in the room; fold-win NEVER reveals winner's cards
+    // Blind Leopard Bonus (闷过豹子喜钱): Host-authoritative settlement once per hand
+    const bonusUnit = GAME_CONFIG.BLIND_LEOPARD_BONUS;
+    const bonusNotes = [];
+    const blindLeopardPlayers = app.state.seats.filter(
+      p => p && p.inHand && !p.folded && p.hasBetBlind && p.cards && p.cards.length === 3 && evaluateHand(p.cards).type === 6
+    );
+    blindLeopardPlayers.forEach(lp => {
+      const others = app.state.seats.filter(o => o && o.inHand && o.seatIdx !== lp.seatIdx);
+      let totalBonus = 0;
+      others.forEach(o => {
+        const pay = Math.min(bonusUnit, Math.max(0, o.coins));
+        o.coins -= pay;
+        lp.coins += pay;
+        totalBonus += pay;
+      });
+      lp.publicReveal = true;
+      const ev = evaluateHand(lp.cards);
+      const note = `【闷豹子喜钱】${lp.name} 闷牌成豹子（${ev.label} · ${formatCardsText(lp.cards)}），其余 ${others.length} 位玩家每人赔付 ${bonusUnit} 分，共 +${totalBonus} 分`;
+      bonusNotes.push(note);
+      hostPushLog(note, 'win');
+    });
+
+    // Final 2-player PK publicly reveals both finalists' hands to ALL players in the room; fold-win NEVER reveals winner's cards (unless blind leopard bonus triggered)
     const publicWinLabel = endedByFinalPK
       ? `终局决胜公开亮牌 · ${evaluateHand(winner.cards).label} (${formatCardsText(winner.cards)})`
       : '对手全部弃牌，不亮牌直接获胜';
@@ -5085,7 +5128,8 @@
     app.state.winnerInfo = {
       winners: [{ seatIdx: winner.seatIdx, name: winner.name, handLabel: publicWinLabel }],
       potWon: winAmount,
-      showdownReveal: !!endedByFinalPK,
+      showdownReveal: !!endedByFinalPK || bonusNotes.length > 0,
+      bonusNotes,
       privateViewers: []
     };
 
@@ -5162,6 +5206,7 @@
       p.folded = false;
       p.eliminated = false;
       p.seen = false;
+      p.hasBetBlind = false;
       p.publicReveal = false;
       p.revealedTo = new Set();
       p.cards = [];
@@ -5203,6 +5248,7 @@
         p.folded = false;
         p.eliminated = false;
         p.seen = false;
+        p.hasBetBlind = false;
         p.publicReveal = false;
         p.revealedTo = new Set();
         p.cards = [];
@@ -5220,7 +5266,7 @@
     const ev = evaluateHand(ai.cards);
     const callCost = getCallCostForPlayer(ai, app.state.currentBlindBet);
     const canAffordCall = ai.coins > 0 && ai.coins >= callCost;
-    const canPK = (app.state.roundCount >= 2 || !canAffordCall) && active.length >= 1;
+    const canPK = active.length >= 1;
     const higherTiers = getValidRaiseOptions(ai, app.state.currentBlindBet).map(opt => opt.payAmount);
 
     let strength = 0.2;
@@ -5349,6 +5395,7 @@
     return {
       potWon: winnerInfo.potWon,
       showdownReveal: winnerInfo.showdownReveal,
+      bonusNotes: Array.isArray(winnerInfo.bonusNotes) ? winnerInfo.bonusNotes : [],
       winners: (winnerInfo.winners || []).map(w => ({
         seatIdx: w.seatIdx,
         name: w.name,
@@ -5401,6 +5448,7 @@
           folded: p.folded,
           eliminated: p.eliminated,
           seen: p.seen,
+          hasBetBlind: !!p.hasBetBlind,
           cards: canSeeCards ? p.cards : [],
           hasCards: p.cards.length === 3,
           totalBet: p.totalBet,
@@ -6031,14 +6079,26 @@
 
     // Winner toast
     const winToast = $('winner-toast');
+    const winBonus = $('win-bonus');
     if (s.phase === 'SHOWDOWN' && s.winnerInfo) {
       const names = s.winnerInfo.winners.map(w => w.name).join(' & ');
       const labels = s.winnerInfo.winners.map(w => w.handLabel).join(' / ');
       $('win-title').textContent = `${names} 赢得底池`;
       $('win-detail').textContent = `斩获 ${formatCoins(s.winnerInfo.potWon)} 金币 · ${labels}`;
+      const bNotes = Array.isArray(s.winnerInfo.bonusNotes) ? s.winnerInfo.bonusNotes : [];
+      if (winBonus) {
+        if (bNotes.length > 0) {
+          winBonus.innerHTML = bNotes.map(n => `<div>${escapeHtml(n)}</div>`).join('');
+          winBonus.classList.add('show');
+        } else {
+          winBonus.innerHTML = '';
+          winBonus.classList.remove('show');
+        }
+      }
       winToast.classList.add('show');
     } else {
       winToast.classList.remove('show');
+      if (winBonus) winBonus.classList.remove('show');
     }
 
     // End-of-Match Total Score Leaderboard
@@ -6294,14 +6354,14 @@
     btnRaise.disabled = !(isMyTurn && validRaiseOptions.length > 0);
     if (btnRaise.disabled) app.raiseOpen = false;
 
-    const canPK = isMyTurn && activeOthers.length >= 1 && (s.roundCount >= 2 || isShortStackForcedPK);
+    const canPK = isMyTurn && activeOthers.length >= 1;
     const actualPKPay = Math.min(pkCost, myCoins);
     btnPk.disabled = !canPK;
     btnPk.classList.toggle('highlight-turn', isShortStackForcedPK && canPK);
-    if (isShortStackForcedPK && canPK) {
+    if (!isMyTurn) {
+      $('pk-cost').textContent = '--';
+    } else if (isShortStackForcedPK && canPK) {
       $('pk-cost').textContent = myCoins > 0 ? `孤注 ${myCoins}` : '孤注比牌';
-    } else if (s.roundCount < 2) {
-      $('pk-cost').textContent = '第2轮起';
     } else {
       $('pk-cost').textContent = `${me && !me.seen ? '闷开 ' : ''}${actualPKPay}`;
     }
