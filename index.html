@@ -4815,6 +4815,30 @@
     return p.seen ? blindBet * 2 : blindBet;
   }
 
+  /**
+   * 统一加注换算函数（单机练习桌与多人联机房间 100% 共用）：
+   * - 基准状态为当前闷牌单注 blindBet（开局为 5）：闷牌跟注 = blindBet，明牌跟注 = blindBet * 2
+   * - 未看牌（闷牌）选档位 amt (10/20/30/40)：需 amt > blindBet，扣 amt 分，新基准 blindBet = amt（后续闷跟 amt / 明跟 amt*2）
+   * - 已看牌（明牌）选档位 amt (10/20/30/40)：需 amt > blindBet*2，扣 amt 分，折算新基准 blindBet = amt / 2（后续闷跟 amt/2 / 明跟 amt）
+   */
+  function resolveRaiseOption(player, currentBlindBet, optionAmount) {
+    const amt = Number(optionAmount);
+    if (!player || !RAISE_OPTIONS.includes(amt)) return null;
+    const coins = Math.max(0, Number(player.coins || 0));
+    const callCost = getCallCostForPlayer(player, currentBlindBet);
+    if (coins <= 0 || coins < callCost) return null;
+    if (amt <= callCost || amt > coins) return null;
+    const nextBlindBet = player.seen ? (amt / 2) : amt;
+    if (nextBlindBet <= currentBlindBet || nextBlindBet > MAX_BLIND_BET) return null;
+    return { payAmount: amt, nextBlindBet };
+  }
+
+  function getValidRaiseOptions(player, currentBlindBet) {
+    return RAISE_OPTIONS
+      .map(amt => resolveRaiseOption(player, currentBlindBet, amt))
+      .filter(Boolean);
+  }
+
   function hostHandleAction(playerId, payload) {
     if (app.mode === 'client') return;
     const p = app.state.seats.find(s => s && s.id === playerId);
@@ -4862,22 +4886,18 @@
     }
 
     if (payload.action === 'raise') {
-      if (p.coins <= 0) return;
       const raiseAmount = Number(payload.raiseAmount || payload.blindTier);
-      if (!RAISE_OPTIONS.includes(raiseAmount)) return;
-      const minRequired = getCallCostForPlayer(p, app.state.currentBlindBet);
-      if (raiseAmount <= minRequired || raiseAmount > p.coins) return;
-      const newBlind = p.seen ? (raiseAmount / 2) : raiseAmount;
-      if (newBlind <= app.state.currentBlindBet || newBlind > MAX_BLIND_BET) return;
-      app.state.currentBlindBet = newBlind;
-      p.coins -= raiseAmount;
-      p.totalBet += raiseAmount;
-      app.state.pot += raiseAmount;
-      addVisualPotChips(raiseAmount);
-      p.lastAction = `加注 ${raiseAmount}`;
+      const resolved = resolveRaiseOption(p, app.state.currentBlindBet, raiseAmount);
+      if (!resolved) return;
+      app.state.currentBlindBet = resolved.nextBlindBet;
+      p.coins -= resolved.payAmount;
+      p.totalBet += resolved.payAmount;
+      app.state.pot += resolved.payAmount;
+      addVisualPotChips(resolved.payAmount);
+      p.lastAction = p.seen ? `明加 ${resolved.payAmount}` : `闷加 ${resolved.payAmount}`;
       p.lastActionId = Date.now() + Math.random();
       app.actedThisRound.add(p.seatIdx);
-      hostBroadcastEvent({ type: 'CHIP_FX', fromSeat: p.seatIdx, amount: raiseAmount });
+      hostBroadcastEvent({ type: 'CHIP_FX', fromSeat: p.seatIdx, amount: resolved.payAmount });
       hostAdvanceTurn();
       return;
     }
@@ -5194,7 +5214,7 @@
     const callCost = getCallCostForPlayer(ai, app.state.currentBlindBet);
     const canAffordCall = ai.coins > 0 && ai.coins >= callCost;
     const canPK = (app.state.roundCount >= 2 || !canAffordCall) && active.length >= 1;
-    const higherTiers = canAffordCall ? RAISE_OPTIONS.filter(amt => amt > callCost && amt <= ai.coins) : [];
+    const higherTiers = getValidRaiseOptions(ai, app.state.currentBlindBet).map(opt => opt.payAmount);
 
     let strength = 0.2;
     if (ev.type === 6) strength = 0.99;
@@ -6264,9 +6284,7 @@
     $('call-label').textContent = me && me.seen ? '明跟' : '闷跟';
     $('call-cost').textContent = !isMyTurn ? '--' : (canAffordCall ? `${callCost}` : '余额不足');
 
-    const validRaiseOptions = canAffordCall
-      ? RAISE_OPTIONS.filter(amt => amt > callCost && amt <= myCoins)
-      : [];
+    const validRaiseOptions = getValidRaiseOptions(me, s.currentBlindBet);
     btnRaise.disabled = !(isMyTurn && validRaiseOptions.length > 0);
     if (btnRaise.disabled) app.raiseOpen = false;
 
@@ -6290,7 +6308,7 @@
         'repeating-conic-gradient(#8a2520 0 18deg, #f3dca0 18deg 30deg)'
       ];
       pop.innerHTML = RAISE_OPTIONS.map((amt, i) => {
-        const disabled = amt <= callCost || amt > me.coins;
+        const disabled = !resolveRaiseOption(me, s.currentBlindBet, amt);
         return `<button class="raise-chip-btn" style="background:${chipThemes[i % chipThemes.length]};" data-raise-tier="${amt}" ${disabled ? 'disabled' : ''}>${amt}</button>`;
       }).join('');
       pop.classList.add('show');
