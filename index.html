@@ -560,6 +560,7 @@
   .top-btn:active { transform: scale(0.95); }
   .top-btn.muted { opacity: 0.42; }
   .top-btn.icon-only { width: 32px; padding: 0; justify-content: center; }
+  #btn-leave .leave-txt { display: none; }
 
   /* Host Seat Manager Dropdown (Top Bar) */
   #seat-mgr-menu {
@@ -1964,6 +1965,328 @@
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.78);
   }
 
+  /* ================= FIRST-HAND 3D LUXURY DICE DEALER ROLL OVERLAY ================= */
+  #dice-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 98;
+    background: radial-gradient(ellipse at center, rgba(16, 13, 9, 0.82) 0%, rgba(2, 3, 3, 0.94) 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow: hidden;
+  }
+
+  #dice-overlay.show {
+    display: flex;
+    animation: pkFadeIn 0.28s ease-out;
+  }
+
+  .dice-modal-frame {
+    width: min(760px, 95vw);
+    max-height: 90dvh;
+    background: linear-gradient(165deg, rgba(17, 21, 18, 0.97) 0%, rgba(7, 9, 8, 0.99) 100%);
+    border: 1.5px solid rgba(226, 190, 118, 0.68);
+    border-radius: 24px;
+    padding: 20px 22px 18px;
+    box-shadow:
+      0 32px 96px rgba(0, 0, 0, 0.94),
+      0 0 70px rgba(206, 168, 88, 0.18),
+      inset 0 1px 0 rgba(250, 231, 188, 0.32);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .dice-header-badge {
+    font-family: var(--font-serif);
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--gold-bright);
+    background: linear-gradient(180deg, rgba(214, 178, 108, 0.22), rgba(154, 116, 40, 0.12));
+    border: 1px solid rgba(226, 190, 118, 0.52);
+    border-radius: 999px;
+    padding: 4px 20px;
+    margin-bottom: 6px;
+  }
+
+  .dice-sub-tip {
+    font-size: 12px;
+    color: #bfb59e;
+    margin-bottom: 14px;
+    letter-spacing: 0.6px;
+    text-align: center;
+  }
+
+  .dice-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+    gap: 12px;
+    justify-items: center;
+    max-height: 58dvh;
+    overflow-y: auto;
+    padding: 4px 2px;
+  }
+
+  .dice-slot {
+    --dice-size: 48px;
+    --dice-half: 24px;
+    width: 100%;
+    max-width: 152px;
+    background: linear-gradient(160deg, rgba(22, 27, 24, 0.94), rgba(10, 13, 12, 0.98));
+    border: 1px solid rgba(214, 178, 108, 0.34);
+    border-radius: 16px;
+    padding: 12px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s, box-shadow 0.3s, opacity 0.3s, filter 0.3s;
+  }
+
+  .dice-slot.is-eliminated {
+    opacity: 0.42;
+    filter: grayscale(0.75);
+    transform: scale(0.95);
+  }
+
+  .dice-slot.is-tie {
+    border-color: #f4d38a;
+    box-shadow: 0 0 24px rgba(240, 200, 110, 0.42), inset 0 0 18px rgba(240, 200, 110, 0.12);
+    animation: pkPulse 0.9s ease-in-out infinite;
+  }
+
+  .dice-slot.is-winner {
+    border-color: var(--gold-bright);
+    background: linear-gradient(160deg, rgba(44, 34, 16, 0.96), rgba(18, 14, 8, 0.98));
+    box-shadow: 0 0 36px rgba(240, 204, 118, 0.58), inset 0 0 24px rgba(246, 218, 146, 0.16);
+    transform: scale(1.05);
+  }
+
+  .dice-player-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+
+  .dice-player-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--gold-light);
+    flex-shrink: 0;
+  }
+
+  .dice-player-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f6efe0;
+    max-width: 86px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dice-dealer-crown {
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #fff8dc 0%, #e6be62 54%, #976d1e 100%);
+    color: #1b1102;
+    font-family: var(--font-serif);
+    font-size: 14px;
+    font-weight: 900;
+    border: 2px solid #fff7dc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(240, 204, 118, 0.85);
+    opacity: 0;
+    transform: scale(0.3) rotate(-18deg);
+    transition: all 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.32);
+    pointer-events: none;
+  }
+
+  .dice-slot.is-winner .dice-dealer-crown {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+
+  /* 3D Dice Stage & Ivory-Gold Physical Cube */
+  .dice-stage-3d {
+    width: 68px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    perspective: 420px;
+    margin: 2px 0 8px;
+  }
+
+  .dice-ground-shadow {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 44px;
+    height: 11px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 74%);
+    filter: blur(2px);
+    pointer-events: none;
+  }
+
+  .dice-toss-wrap {
+    width: var(--dice-size);
+    height: var(--dice-size);
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .dice-slot.rolling .dice-toss-wrap {
+    animation: diceTossBounce 1.38s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  }
+
+  .dice-slot.rolling .dice-ground-shadow {
+    animation: diceShadowPulse 1.38s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  }
+
+  @keyframes diceTossBounce {
+    0%   { transform: translateY(0px) scale(0.92); }
+    24%  { transform: translateY(-42px) scale(1.12); }
+    54%  { transform: translateY(2px) scale(0.98); }
+    69%  { transform: translateY(-16px) scale(1.04); }
+    83%  { transform: translateY(1px) scale(0.99); }
+    91%  { transform: translateY(-5px) scale(1.01); }
+    100% { transform: translateY(0px) scale(1); }
+  }
+
+  @keyframes diceShadowPulse {
+    0%   { transform: translateX(-50%) scale(0.95); opacity: 0.75; }
+    24%  { transform: translateX(-50%) scale(0.55); opacity: 0.28; }
+    54%  { transform: translateX(-50%) scale(1.08); opacity: 0.85; }
+    69%  { transform: translateX(-50%) scale(0.76); opacity: 0.48; }
+    83%  { transform: translateX(-50%) scale(1.04); opacity: 0.82; }
+    91%  { transform: translateX(-50%) scale(0.9);  opacity: 0.64; }
+    100% { transform: translateX(-50%) scale(1);    opacity: 0.8; }
+  }
+
+  .dice-cube {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(-20deg) rotateY(25deg);
+    transition: transform 1.35s cubic-bezier(0.16, 0.88, 0.28, 1.04);
+    will-change: transform;
+  }
+
+  .dice-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 9px;
+    background: linear-gradient(145deg, #fffef9 0%, #f5ebd4 52%, #dcc9a2 100%);
+    border: 1px solid rgba(214, 178, 108, 0.75);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.95),
+      inset 0 -3px 6px rgba(138, 102, 34, 0.32),
+      inset 2px 0 4px rgba(255, 248, 226, 0.7),
+      inset -2px 0 4px rgba(154, 116, 42, 0.24);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 6px;
+    gap: 2px;
+    backface-visibility: hidden;
+  }
+
+  .dice-face.f1 { transform: rotateY(0deg) translateZ(var(--dice-half)); }
+  .dice-face.f6 { transform: rotateY(180deg) translateZ(var(--dice-half)); }
+  .dice-face.f2 { transform: rotateY(90deg) translateZ(var(--dice-half)); }
+  .dice-face.f5 { transform: rotateY(-90deg) translateZ(var(--dice-half)); }
+  .dice-face.f3 { transform: rotateX(90deg) translateZ(var(--dice-half)); }
+  .dice-face.f4 { transform: rotateX(-90deg) translateZ(var(--dice-half)); }
+
+  .dice-pip {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    align-self: center;
+    justify-self: center;
+    background: radial-gradient(circle at 35% 30%, #f7dfa0 0%, #b8872c 48%, #5e3f0d 100%);
+    box-shadow:
+      inset 0 1px 2px rgba(25, 14, 2, 0.75),
+      0 1px 0 rgba(255, 250, 232, 0.85);
+  }
+
+  .dice-pip.pip-one {
+    width: 13px;
+    height: 13px;
+    background: radial-gradient(circle at 35% 30%, #ff7a70 0%, #c41c20 55%, #69080c 100%);
+    box-shadow:
+      inset 0 1.5px 3px rgba(45, 0, 0, 0.7),
+      0 0 0 1.2px rgba(226, 186, 102, 0.85),
+      0 1px 0 rgba(255, 248, 224, 0.9);
+  }
+
+  .dice-score-tag {
+    font-family: var(--font-serif);
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--gold-light);
+    background: rgba(198, 159, 79, 0.14);
+    border: 1px solid rgba(214, 178, 108, 0.34);
+    border-radius: 999px;
+    padding: 2px 12px;
+    min-height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dice-slot.is-winner .dice-score-tag {
+    background: linear-gradient(180deg, #f1d593, #ba8d34);
+    color: #1b1102;
+    border-color: #fff3cf;
+  }
+
+  .dice-result-banner {
+    margin-top: 14px;
+    font-family: var(--font-serif);
+    font-size: clamp(14px, 2vw, 18px);
+    font-weight: 900;
+    color: var(--gold-bright);
+    text-align: center;
+    min-height: 24px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  }
+
+  @media (max-width: 768px) and (orientation: portrait) {
+    .dice-modal-frame { padding: 14px 12px 14px; border-radius: 18px; }
+    .dice-grid { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+    .dice-slot { --dice-size: 40px; --dice-half: 20px; padding: 9px 6px 8px; border-radius: 13px; }
+    .dice-stage-3d { width: 56px; height: 56px; }
+    .dice-face { border-radius: 7px; padding: 5px; }
+    .dice-pip { width: 6.5px; height: 6.5px; }
+    .dice-pip.pip-one { width: 11px; height: 11px; }
+    .dice-player-avatar { width: 22px; height: 22px; }
+    .dice-player-name { font-size: 11px; max-width: 64px; }
+    .dice-score-tag { font-size: 10px; padding: 1px 9px; }
+  }
+
   /* ================= MATCH LEADERBOARD MODAL ================= */
   #leaderboard-overlay {
     position: fixed;
@@ -2350,8 +2673,81 @@
     .seat.is-self { transform: translate(-50%, -50%) scale(0.84); }
   }
 
-  /* Portrait Bottom Action Bar Lift & Tight Fit (Avoid bottom-right floating badge) */
+  /* Portrait Top Bar & Bottom Action Bar Tight Fit (< 768px: Leave Lobby Always Visible) */
   @media (max-width: 768px) and (orientation: portrait) {
+    .top-bar {
+      width: 100%;
+      max-width: 100vw;
+      overflow: hidden;
+      height: calc(44px + env(safe-area-inset-top));
+      padding: env(safe-area-inset-top) max(6px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
+      gap: 4px;
+    }
+    .brand-pill {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      gap: 3px;
+      flex-shrink: 1;
+    }
+    .brand-name { display: none; }
+    .room-badge {
+      padding: 2px 6px;
+      font-size: 10px;
+      gap: 3px;
+      min-width: 0;
+      max-width: 88px;
+      overflow: hidden;
+      flex-shrink: 1;
+    }
+    #room-code-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .room-badge .svg-ico {
+      width: 11px !important;
+      height: 11px !important;
+    }
+    .hand-progress-pill {
+      padding: 2px 6px;
+      font-size: 10px;
+      letter-spacing: 0;
+      flex-shrink: 0;
+    }
+    .conn-pill {
+      padding: 3px 5px;
+      gap: 0;
+      flex-shrink: 0;
+    }
+    #conn-status-text { display: none; }
+    .top-controls {
+      flex: 0 0 auto;
+      gap: 3px;
+    }
+    .top-btn {
+      height: 26px;
+      padding: 0 5px;
+      border-radius: 7px;
+    }
+    .top-btn.icon-only {
+      width: 26px;
+      height: 26px;
+    }
+    .svg-ico { width: 13px; height: 13px; }
+    #btn-leave {
+      width: auto;
+      padding: 0 7px;
+      gap: 3px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(148, 28, 34, 0.92), rgba(86, 14, 18, 0.96));
+      border-color: rgba(248, 152, 152, 0.72);
+      color: #ffe8e8;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    #btn-leave .leave-txt { display: inline; }
+
     .action-bar {
       height: calc(106px + env(safe-area-inset-bottom));
       align-items: flex-start;
@@ -2378,6 +2774,15 @@
     #pk-cancel-bar {
       bottom: calc(112px + env(safe-area-inset-bottom));
     }
+  }
+
+  @media (max-width: 400px) and (orientation: portrait) {
+    .top-controls { gap: 2px; }
+    .top-btn.icon-only { width: 23px; height: 25px; }
+    .svg-ico { width: 12px; height: 12px; }
+    .room-badge { max-width: 70px; padding: 2px 5px; font-size: 9px; }
+    .hand-progress-pill { padding: 2px 5px; font-size: 9px; }
+    #btn-leave { padding: 0 6px; font-size: 9px; height: 25px; }
   }
 
   /* Ultra-Compact Mobile Landscape (WeChat / iPhone / Android Landscape <= 500px height) */
@@ -2582,6 +2987,7 @@
       </button>
       <button class="top-btn icon-only" id="btn-leave" title="返回大厅">
         <svg class="svg-ico" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span class="leave-txt">退出</span>
       </button>
     </div>
   </header>
@@ -2726,6 +3132,16 @@
 <div id="winner-toast">
   <div class="win-title" id="win-title">赢家通吃</div>
   <div class="win-detail" id="win-detail"></div>
+</div>
+
+<!-- First-Hand 3D Luxury Dice Dealer Roll Overlay -->
+<div id="dice-overlay" role="dialog" aria-label="首局摇骰子定庄">
+  <div class="dice-modal-frame">
+    <div class="dice-header-badge" id="dice-header-badge">首局摇骰子定庄</div>
+    <div class="dice-sub-tip" id="dice-sub-tip">点数最大者荣任首局庄家，同点平局自动重摇</div>
+    <div class="dice-grid" id="dice-grid"></div>
+    <div class="dice-result-banner" id="dice-result-banner">正在抛掷象牙金骰...</div>
+  </div>
 </div>
 
 <!-- End-of-Match Total Score Leaderboard -->
@@ -3233,6 +3649,49 @@
       this._route(gain, 0.18);
       src.start(now);
     }
+
+    // Crisp ivory-on-felt bouncing dice clatter SFX
+    playDiceRoll() {
+      if (!this.sfxOn || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const hits = [0.02, 0.14, 0.25, 0.42, 0.62, 0.78, 0.96, 1.14];
+      hits.forEach((offset, idx) => {
+        const t = now + offset;
+        const amp = Math.max(0.06, 0.28 - idx * 0.024);
+
+        const len = Math.floor(this.ctx.sampleRate * 0.028);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2750 + Math.random() * 900, t);
+        bp.Q.value = 3.6;
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(amp, t);
+        nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+        src.connect(bp);
+        bp.connect(nGain);
+        this._route(nGain, 0.32);
+        src.start(t);
+
+        const osc = this.ctx.createOscillator();
+        const oGain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1650 + Math.random() * 520, t);
+        osc.frequency.exponentialRampToValueAtTime(980, t + 0.036);
+        oGain.gain.setValueAtTime(amp * 0.42, t);
+        oGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.038);
+        osc.connect(oGain);
+        this._route(oGain, 0.36);
+        osc.start(t);
+        osc.stop(t + 0.042);
+      });
+    }
   }
 
   const sound = new SoundEngine();
@@ -3360,7 +3819,7 @@
     clientConns: new Map(),
 
     state: {
-      phase: 'LOBBY', // 'LOBBY' | 'DEALING' | 'PLAYING' | 'PK_ANIM' | 'SHOWDOWN' | 'MATCH_OVER'
+      phase: 'LOBBY', // 'LOBBY' | 'DICE_ROLL' | 'DEALING' | 'PLAYING' | 'PK_ANIM' | 'SHOWDOWN' | 'MATCH_OVER'
       seats: Array(MAX_SEATS).fill(null),
       pot: 0,
       potChips: [], // visual chips accumulated in center pot
@@ -3368,6 +3827,7 @@
       roundCount: 0,
       currentHand: 0,
       dealerSeat: -1,
+      lastWinnerSeat: -1,
       turnSeat: -1,
       turnDeadline: 0,
       settings: { allow235: true, totalHands: 10 },
@@ -3384,12 +3844,14 @@
     nextHandTimer: null,
     pkAnimTimer: null,
     dealFinishTimer: null,
+    diceFinishTimer: null,
 
     preferredTotalHands: 10,
     pkSelecting: false,
     raiseOpen: false,
     timerRaf: null,
     pkOverlayTimers: [],
+    diceOverlayTimers: [],
     dealTimers: [],
     localDealtCounts: {}
   };
@@ -3454,6 +3916,7 @@
     app.state.roundCount = 0;
     app.state.currentHand = 0;
     app.state.dealerSeat = -1;
+    app.state.lastWinnerSeat = -1;
     app.state.turnSeat = -1;
     app.state.winnerInfo = null;
     app.state.pkInfo = null;
@@ -3579,6 +4042,27 @@
     }
   }
 
+  function generateDiceRounds(eligiblePlayers) {
+    const rounds = [];
+    let contenders = eligiblePlayers.map(p => p.seatIdx);
+    let safety = 0;
+    while (contenders.length > 1 && safety < 8) {
+      safety++;
+      const rolls = contenders.map(seatIdx => ({ seatIdx, value: randInt(1, 6) }));
+      const maxVal = Math.max(...rolls.map(r => r.value));
+      const winners = rolls.filter(r => r.value === maxVal).map(r => r.seatIdx);
+      rounds.push({ rolls, maxVal, winners });
+      contenders = winners;
+    }
+    if (contenders.length > 1) {
+      const chosen = pick(contenders);
+      const rolls = contenders.map(seatIdx => ({ seatIdx, value: seatIdx === chosen ? 6 : randInt(1, 5) }));
+      rounds.push({ rolls, maxVal: 6, winners: [chosen] });
+      contenders = [chosen];
+    }
+    return { rounds, dealerSeat: contenders[0] };
+  }
+
   function hostStartHand() {
     if (app.mode === 'client') return;
     if (app.state.phase !== 'LOBBY') return;
@@ -3593,6 +4077,7 @@
     clearTimeout(app.turnTimer);
     clearTimeout(app.aiTimer);
     clearTimeout(app.dealFinishTimer);
+    clearTimeout(app.diceFinishTimer);
 
     // Mark anyone with coins < ANTE as bankrupt before dealing
     seated.forEach(p => {
@@ -3602,6 +4087,73 @@
       }
     });
 
+    const eligible = seated.filter(p => !p.bankrupt && p.coins >= ANTE);
+    if (eligible.length < 2) {
+      hostTriggerMatchOver('存活玩家不足 2 人，提前结束本场');
+      return;
+    }
+
+    // Hand 1: Synchronized 3D Dice Roll to determine the first dealer (ties automatically re-roll)
+    if (app.state.currentHand === 0) {
+      const { rounds, dealerSeat } = generateDiceRounds(eligible);
+      app.state.phase = 'DICE_ROLL';
+      app.state.dealerSeat = -1;
+      app.state.turnSeat = -1;
+      app.state.winnerInfo = null;
+      app.state.pkInfo = null;
+
+      const dicePlayers = eligible.map(p => ({ seatIdx: p.seatIdx, name: p.name, avatar: p.avatar }));
+      const perRoundMs = 2300;
+      const finalHoldMs = 1350;
+      const totalDiceMs = rounds.length * perRoundMs + finalHoldMs;
+
+      hostBroadcastState();
+      hostBroadcastEvent({
+        type: 'DICE_ROLL_FX',
+        players: dicePlayers,
+        rounds,
+        dealerSeat,
+        perRoundMs,
+        finalHoldMs
+      });
+
+      app.diceFinishTimer = setTimeout(() => {
+        if (app.state.phase !== 'DICE_ROLL') return;
+        const dealerPlayer = app.state.seats[dealerSeat];
+        const finalRound = rounds[rounds.length - 1];
+        if (dealerPlayer) {
+          hostPushLog(`首局摇骰子定庄：「${dealerPlayer.name}」掷出 ${finalRound ? finalRound.maxVal : 6} 点，荣任首局庄家！`, 'win');
+        }
+        hostBeginDealHand(dealerSeat);
+      }, totalDiceMs);
+      return;
+    }
+
+    // Hand 2+: Previous hand's winner becomes dealer (fallback clockwise if unavailable/bankrupt)
+    let chosenDealer = -1;
+    if (app.state.lastWinnerSeat >= 0) {
+      const prevWin = app.state.seats[app.state.lastWinnerSeat];
+      if (prevWin && !prevWin.bankrupt && prevWin.coins >= ANTE) {
+        chosenDealer = prevWin.seatIdx;
+      }
+    }
+    if (chosenDealer === -1) {
+      const startFrom = app.state.lastWinnerSeat >= 0 ? app.state.lastWinnerSeat : Math.max(0, app.state.dealerSeat);
+      for (let i = 1; i <= MAX_SEATS; i++) {
+        const idx = (startFrom + i) % MAX_SEATS;
+        const cand = app.state.seats[idx];
+        if (cand && !cand.bankrupt && cand.coins >= ANTE) {
+          chosenDealer = idx;
+          break;
+        }
+      }
+    }
+
+    hostBeginDealHand(chosenDealer);
+  }
+
+  function hostBeginDealHand(chosenDealerSeat) {
+    const seated = app.state.seats.filter(Boolean);
     const eligible = seated.filter(p => !p.bankrupt && p.coins >= ANTE);
     if (eligible.length < 2) {
       hostTriggerMatchOver('存活玩家不足 2 人，提前结束本场');
@@ -3620,15 +4172,10 @@
     app.state.pkInfo = null;
     app.actedThisRound.clear();
 
-    let nextDealer = (app.state.dealerSeat + 1) % MAX_SEATS;
-    for (let i = 0; i < MAX_SEATS; i++) {
-      const idx = (nextDealer + i) % MAX_SEATS;
-      const cand = app.state.seats[idx];
-      if (cand && !cand.bankrupt && cand.coins >= ANTE) {
-        app.state.dealerSeat = idx;
-        break;
-      }
-    }
+    const validDealer = app.state.seats[chosenDealerSeat];
+    app.state.dealerSeat = (validDealer && !validDealer.bankrupt && validDealer.coins >= ANTE)
+      ? chosenDealerSeat
+      : eligible[0].seatIdx;
 
     const anteEvents = [];
     app.state.seats.forEach(p => {
@@ -3672,7 +4219,8 @@
     const flightMs = 520;
     const totalDealMs = dealOrder.length * 3 * intervalMs + flightMs + 260;
 
-    hostPushLog(`第 ${app.state.currentHand}/${app.state.settings.totalHands} 局开始（${eligible.length} 人入局），底注 ${ANTE}。`);
+    const dealerObj = app.state.seats[app.state.dealerSeat];
+    hostPushLog(`第 ${app.state.currentHand}/${app.state.settings.totalHands} 局开始（${eligible.length} 人入局，庄家：${dealerObj ? dealerObj.name : '-'}），底注 ${ANTE}。`);
 
     // Broadcast DEALING state first so seats show 0 cards, then play 3-round dealing animation
     hostBroadcastState();
@@ -3854,9 +4402,9 @@
       const loserEval = loser === p ? evalAttacker : evalDefender;
       const loserCardsText = loser === p ? attackerCardsText : defenderCardsText;
 
-      // Strict Blind PK (闷开) & Final-2 Confidentiality Rules:
+      // Strict Blind PK (闷开) & Final-2 Public Showdown Rules:
       // - Never flip `seen` to true for an unseen player!
-      // - Final 2-player deciding PK (isFinalPK): ONLY the two finalists mutually reveal both hands to each other (third parties still cannot see).
+      // - Final 2-player deciding PK (isFinalPK): PUBLICLY reveal BOTH finalists' hands to ALL players in the room (including folded/eliminated/spectators).
       // - Mid-game PK (!isFinalPK):
       //   * An already-seen participant sees BOTH hands (including an unseen opponent's hand).
       //   * An unseen winner stays completely blind (sees NEITHER own nor opponent's cards).
@@ -3866,15 +4414,14 @@
       const fullCardViewers = [];
 
       if (isFinalPK) {
-        attackerViewerSet.add(p.id);
-        attackerViewerSet.add(target.id);
-        defenderViewerSet.add(p.id);
-        defenderViewerSet.add(target.id);
-        fullCardViewers.push(p.id, target.id);
-        p.revealedTo.add(p.id);
-        p.revealedTo.add(target.id);
-        target.revealedTo.add(target.id);
-        target.revealedTo.add(p.id);
+        p.publicReveal = true;
+        target.publicReveal = true;
+        app.state.seats.forEach(s => {
+          if (!s) return;
+          attackerViewerSet.add(s.id);
+          defenderViewerSet.add(s.id);
+          fullCardViewers.push(s.id);
+        });
       } else {
         if (p.seen) {
           attackerViewerSet.add(p.id);
@@ -3942,7 +4489,9 @@
         ? { [loser.id]: `${pkModeTag}：「${winner.name}」胜出，您[${loserCardsText} · ${loserEval.label}]比牌淘汰（对方手牌保密）。` }
         : null;
 
-      if (fullCardViewers.length > 0 || perViewerLog) {
+      if (isFinalPK) {
+        hostPushLog(fullDetailLog, 'pk');
+      } else if (fullCardViewers.length > 0 || perViewerLog) {
         hostPushLog(maskedPublicLog, 'pk', fullCardViewers.length > 0 ? fullDetailLog : null, fullCardViewers.length > 0 ? fullCardViewers : null, perViewerLog);
       } else {
         hostPushLog(maskedPublicLog, 'pk');
@@ -3981,36 +4530,25 @@
 
     const winAmount = app.state.pot;
     winner.coins += winAmount;
+    app.state.lastWinnerSeat = winner.seatIdx;
     app.state.pot = 0;
     app.state.potChips = [];
     app.state.phase = 'SHOWDOWN';
     app.state.turnSeat = -1;
 
-    // Final 2-player PK reveals winner's hand ONLY to the two finalists; fold-win NEVER reveals winner's cards
+    // Final 2-player PK publicly reveals both finalists' hands to ALL players in the room; fold-win NEVER reveals winner's cards
     const publicWinLabel = endedByFinalPK
-      ? '终局决胜比牌胜出（底牌仅决胜双方可见）'
+      ? `终局决胜公开亮牌 · ${evaluateHand(winner.cards).label} (${formatCardsText(winner.cards)})`
       : '对手全部弃牌，不亮牌直接获胜';
-    const privateWinLabel = endedByFinalPK
-      ? `决胜比牌胜出 · ${evaluateHand(winner.cards).label} (${formatCardsText(winner.cards)})`
-      : publicWinLabel;
 
     app.state.winnerInfo = {
-      winners: [{ seatIdx: winner.seatIdx, name: winner.name, handLabel: publicWinLabel, privateHandLabel: privateWinLabel }],
+      winners: [{ seatIdx: winner.seatIdx, name: winner.name, handLabel: publicWinLabel }],
       potWon: winAmount,
-      showdownReveal: false,
-      privateViewers: endedByFinalPK ? finalistIds : []
+      showdownReveal: !!endedByFinalPK,
+      privateViewers: []
     };
 
-    if (endedByFinalPK && finalistIds.length > 0) {
-      hostPushLog(
-        `「${winner.name}」赢得底池 ${formatCoins(winAmount)} 金币（${publicWinLabel}）。`,
-        'win',
-        `「${winner.name}」赢得底池 ${formatCoins(winAmount)} 金币（${privateWinLabel}）。`,
-        finalistIds
-      );
-    } else {
-      hostPushLog(`「${winner.name}」赢得底池 ${formatCoins(winAmount)} 金币（${publicWinLabel}）。`, 'win');
-    }
+    hostPushLog(`「${winner.name}」赢得底池 ${formatCoins(winAmount)} 金币（${publicWinLabel}）。`, 'win');
 
     hostBroadcastEvent({ type: 'WIN_FX', winnerSeats: [winner.seatIdx], potWon: winAmount });
     hostBroadcastState();
@@ -4049,6 +4587,7 @@
     winners.forEach((w, idx) => {
       w.coins += share + (idx === 0 ? totalPot - share * winners.length : 0);
     });
+    if (winners[0]) app.state.lastWinnerSeat = winners[0].seatIdx;
     app.state.pot = 0;
     app.state.potChips = [];
     app.state.phase = 'SHOWDOWN';
@@ -4076,6 +4615,7 @@
     clearTimeout(app.turnTimer);
     clearTimeout(app.aiTimer);
     clearTimeout(app.dealFinishTimer);
+    clearTimeout(app.diceFinishTimer);
 
     const seated = app.state.seats.filter(Boolean);
     const ranked = [...seated].sort((a, b) => {
@@ -4114,10 +4654,13 @@
     clearTimeout(app.turnTimer);
     clearTimeout(app.aiTimer);
     clearTimeout(app.dealFinishTimer);
+    clearTimeout(app.diceFinishTimer);
 
     app.state.phase = 'LOBBY';
     app.state.currentHand = 0;
     app.state.roundCount = 0;
+    app.state.dealerSeat = -1;
+    app.state.lastWinnerSeat = -1;
     app.state.pot = 0;
     app.state.potChips = [];
     app.state.winnerInfo = null;
@@ -4263,8 +4806,8 @@
     const defenderViewers = Array.isArray(pkInfo.defenderCardViewers)
       ? pkInfo.defenderCardViewers
       : (Array.isArray(pkInfo.cardViewers) ? pkInfo.cardViewers : []);
-    const attackerCardsVisible = attackerViewers.includes(recipientId);
-    const defenderCardsVisible = defenderViewers.includes(recipientId);
+    const attackerCardsVisible = !!pkInfo.isFinalPK || attackerViewers.includes(recipientId);
+    const defenderCardsVisible = !!pkInfo.isFinalPK || defenderViewers.includes(recipientId);
     const cardsVisible = attackerCardsVisible && defenderCardsVisible;
     const anyCardsVisible = attackerCardsVisible || defenderCardsVisible;
     const isParticipant = recipientId === pkInfo.attackerId || recipientId === pkInfo.defenderId;
@@ -4462,6 +5005,7 @@
     clearTimeout(app.nextHandTimer);
     clearTimeout(app.pkAnimTimer);
     clearTimeout(app.dealFinishTimer);
+    clearTimeout(app.diceFinishTimer);
     clearTimeout(app.reconnectTimer);
     app.reconnecting = false;
     app.reconnectAttempts = 0;
@@ -4885,6 +5429,7 @@
     app.pkSelecting = false;
     app.raiseOpen = false;
     closePKOverlay();
+    closeDiceOverlay();
     $('seat-mgr-menu').classList.remove('show');
     $('battle-log-drawer').classList.remove('show');
     $('winner-toast').classList.remove('show');
@@ -5483,9 +6028,7 @@
     const showSelfOnly = !showBoth && (showAttacker || showDefender);
 
     if (pkInfo.isFinalPK) {
-      headerBadge.textContent = showBoth
-        ? '终局决胜比牌 · 当事人互相亮牌'
-        : '终局决胜比牌 · 仅决胜双方可见';
+      headerBadge.textContent = '终局决胜比牌 · 全桌公开亮牌';
     } else if (pkInfo.isDoubleBlind) {
       headerBadge.textContent = showSelfOnly
         ? '双盲比牌 · 淘汰亮出己方底牌'
@@ -5577,9 +6120,179 @@
     app.pkOverlayTimers.push(setTimeout(() => closePKOverlay(), TOTAL_MS));
   }
 
+  const DICE_FACE_PIPS = {
+    1: [5],
+    2: [3, 7],
+    3: [3, 5, 7],
+    4: [1, 3, 7, 9],
+    5: [1, 3, 5, 7, 9],
+    6: [1, 3, 4, 6, 7, 9]
+  };
+
+  const DICE_TARGET_ROT = {
+    1: { x: 0, y: 0 },
+    2: { x: 0, y: -90 },
+    3: { x: -90, y: 0 },
+    4: { x: 90, y: 0 },
+    5: { x: 0, y: 90 },
+    6: { x: 0, y: 180 }
+  };
+
+  function buildDiceCubeHTML() {
+    const faces = [1, 2, 3, 4, 5, 6].map(val => {
+      const pips = DICE_FACE_PIPS[val];
+      let cells = '';
+      for (let i = 1; i <= 9; i++) {
+        if (pips.includes(i)) {
+          cells += `<span class="dice-pip ${val === 1 ? 'pip-one' : ''}"></span>`;
+        } else {
+          cells += '<span></span>';
+        }
+      }
+      return `<div class="dice-face f${val}">${cells}</div>`;
+    }).join('');
+    return `<div class="dice-cube">${faces}</div>`;
+  }
+
+  function closeDiceOverlay() {
+    (app.diceOverlayTimers || []).forEach(t => clearTimeout(t));
+    app.diceOverlayTimers = [];
+    const ov = $('dice-overlay');
+    if (ov) ov.classList.remove('show');
+  }
+
+  function playDiceOverlay(evt) {
+    closeDiceOverlay();
+    const ov = $('dice-overlay');
+    const grid = $('dice-grid');
+    const badge = $('dice-header-badge');
+    const subTip = $('dice-sub-tip');
+    const banner = $('dice-result-banner');
+    if (!ov || !grid) return;
+
+    const players = Array.isArray(evt.players) ? evt.players : [];
+    const rounds = Array.isArray(evt.rounds) ? evt.rounds : [];
+    const perRoundMs = evt.perRoundMs || 2300;
+    const finalHoldMs = evt.finalHoldMs || 1350;
+
+    badge.textContent = '首局摇骰子定庄';
+    subTip.textContent = '点数最大者荣任首局庄家，同点平局自动重摇';
+    banner.textContent = '全桌同步抛掷象牙金骰...';
+
+    grid.innerHTML = players.map(p => `
+      <div class="dice-slot" data-dice-seat="${p.seatIdx}">
+        <div class="dice-dealer-crown">庄</div>
+        <div class="dice-player-head">
+          <img class="dice-player-avatar" src="${p.avatar}" onerror="window.__avatarFallback(this)" alt="" />
+          <span class="dice-player-name">${escapeHtml(p.name)}</span>
+        </div>
+        <div class="dice-stage-3d">
+          <div class="dice-ground-shadow"></div>
+          <div class="dice-toss-wrap">${buildDiceCubeHTML()}</div>
+        </div>
+        <div class="dice-score-tag">准备中</div>
+      </div>
+    `).join('');
+
+    ov.classList.add('show');
+
+    // Track cumulative spin turns per seat so tie re-rolls spin smoothly forward
+    const spinTurns = {};
+    players.forEach(p => { spinTurns[p.seatIdx] = 0; });
+
+    rounds.forEach((round, rIdx) => {
+      const startDelay = rIdx * perRoundMs;
+      const isLastRound = rIdx === rounds.length - 1;
+      const contenderSet = new Set(round.rolls.map(r => r.seatIdx));
+
+      // Launch toss & 3D rotation for this round's contenders
+      app.diceOverlayTimers.push(setTimeout(() => {
+        if (rIdx > 0) {
+          badge.textContent = `平局加赛 · 第 ${rIdx + 1} 轮重摇`;
+          subTip.textContent = '仅平局玩家重新抛掷，直至分出唯一最大点数';
+          banner.textContent = '平局玩家正在重摇决胜...';
+        }
+
+        sound.playDiceRoll();
+
+        players.forEach(p => {
+          const slot = grid.querySelector(`.dice-slot[data-dice-seat="${p.seatIdx}"]`);
+          if (!slot) return;
+          slot.classList.remove('rolling', 'is-tie', 'is-winner');
+          if (!contenderSet.has(p.seatIdx)) {
+            slot.classList.add('is-eliminated');
+            return;
+          }
+          slot.classList.remove('is-eliminated');
+          const tag = slot.querySelector('.dice-score-tag');
+          if (tag) tag.textContent = '抛掷中...';
+
+          const roll = round.rolls.find(r => r.seatIdx === p.seatIdx);
+          const target = DICE_TARGET_ROT[roll.value] || DICE_TARGET_ROT[1];
+          spinTurns[p.seatIdx] += 2;
+          const base = spinTurns[p.seatIdx] * 360;
+          const extraX = (randInt(0, 1) ? 360 : 0);
+          const extraY = (randInt(0, 1) ? 360 : 0);
+          const cube = slot.querySelector('.dice-cube');
+
+          // Force reflow so toss bounce animation restarts cleanly on tie re-roll
+          void slot.offsetWidth;
+          slot.classList.add('rolling');
+          if (cube) {
+            cube.style.transform = `rotateX(${base + extraX + target.x}deg) rotateY(${base + extraY + target.y}deg)`;
+          }
+        });
+      }, startDelay + 40));
+
+      // Reveal landed scores after dice bounce settles (~1420ms)
+      app.diceOverlayTimers.push(setTimeout(() => {
+        const winnerSet = new Set(round.winners);
+        round.rolls.forEach(r => {
+          const slot = grid.querySelector(`.dice-slot[data-dice-seat="${r.seatIdx}"]`);
+          if (!slot) return;
+          const tag = slot.querySelector('.dice-score-tag');
+          if (tag) tag.textContent = `${r.value} 点`;
+          if (winnerSet.has(r.seatIdx)) {
+            if (isLastRound) {
+              slot.classList.add('is-winner');
+              const rect = slot.getBoundingClientRect();
+              spawnGoldenSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, 16);
+            } else {
+              slot.classList.add('is-tie');
+            }
+          } else {
+            slot.classList.add('is-eliminated');
+          }
+        });
+
+        if (isLastRound) {
+          const dealerInfo = players.find(p => p.seatIdx === evt.dealerSeat);
+          badge.textContent = '庄家已定 · 即将发牌';
+          banner.textContent = `「${dealerInfo ? dealerInfo.name : '-'}」掷出 ${round.maxVal} 点，荣任首局庄家！`;
+          sound.playWin();
+        } else {
+          const tieNames = round.winners
+            .map(sIdx => {
+              const found = players.find(p => p.seatIdx === sIdx);
+              return found ? `「${found.name}」` : '';
+            })
+            .filter(Boolean)
+            .join('、');
+          banner.textContent = `${tieNames} 同为 ${round.maxVal} 点，即将自动重摇！`;
+        }
+      }, startDelay + 1440));
+    });
+
+    const totalMs = rounds.length * perRoundMs + finalHoldMs;
+    app.diceOverlayTimers.push(setTimeout(() => closeDiceOverlay(), totalMs));
+  }
+
   function handleVisualEvent(evt) {
     if (!evt) return;
-    if (evt.type === 'DEAL_FX') {
+    if (evt.type === 'DICE_ROLL_FX') {
+      playDiceOverlay(evt);
+    } else if (evt.type === 'DEAL_FX') {
+      closeDiceOverlay();
       sound.playChip();
       const potXY = getPotCenterXY();
       (evt.antes || []).forEach(a => spawnFlyingChips(getSeatCenterXY(a.seatIdx), potXY, 1, a.amount));
