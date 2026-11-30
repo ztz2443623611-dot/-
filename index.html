@@ -2,6 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#070b09" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -3331,7 +3334,7 @@
 
       <div class="table-meta-bar">
         <span class="meta-pill">暗注 <strong id="meta-blind">5</strong> / 明注 <strong id="meta-seen">10</strong></span>
-        <span class="meta-pill">单注封顶 <strong id="meta-cap">暗25/明50</strong></span>
+        <span class="meta-pill">加注上限 <strong id="meta-cap">40</strong></span>
         <span class="meta-pill">本局 <strong id="meta-round">第 0 轮</strong></span>
       </div>
 
@@ -3525,7 +3528,7 @@
       </p>
       <p><strong>2. 底分、底注与加注规则：</strong><br/>
         初始底分 100，闲家开局扣底注 5，庄家首下 10（5 底注 + 5 首轮闷注）并跳过首轮行动，从庄家下家开始首轮。<br/>
-        未看牌（闷牌）为<strong>暗注</strong>，看牌后为<strong>明注（暗注 × 2）</strong>；明注加注档位 20 / 30 / 40 / 50（暗注 10 / 15 / 20 / 25）。
+        未看牌（闷牌）为<strong>暗注</strong>，看牌后为<strong>明注（暗注 × 2）</strong>；固定加注档位为 10 / 20 / 30 / 40。
       </p>
       <p><strong>3. 比牌与亮牌保密规则：</strong><br/>
         · 第 2 轮起可支付双倍注额发起比牌，牌型完全相同时发起者判负。<br/>
@@ -3614,8 +3617,9 @@
   const ANTE = 5;
   const DEALER_OPEN_BET = 10;
   const BASE_BLIND_BET = 5;
-  const MAX_BLIND_BET = 25;
-  const BLIND_TIERS = [10, 15, 20, 25];
+  const MAX_BLIND_BET = 40;
+  const RAISE_OPTIONS = [10, 20, 30, 40];
+  const BLIND_TIERS = RAISE_OPTIONS;
   const TURN_SECONDS = 25;
   const INITIAL_COINS = 100;
   const PEER_PREFIX = 'ADIEZJH-';
@@ -3696,7 +3700,7 @@
 
   function syncBashayuTheme() {
     const gameApp = $('game-app');
-    const inGame = !!(gameApp && gameApp.style.display !== 'none');
+    const inGame = !!(gameApp && window.getComputedStyle(gameApp).display !== 'none');
     const seats = (inGame && viewState && Array.isArray(viewState.seats)) ? viewState.seats : [];
     const meSeat = seats[app.mySeatIdx] || null;
     const myCurrentName = (meSeat && meSeat.name) || app.myName || '';
@@ -4816,11 +4820,14 @@
     }
 
     if (payload.action === 'raise') {
-      let newBlind = Number(payload.blindTier);
-      if (!BLIND_TIERS.includes(newBlind) || newBlind <= app.state.currentBlindBet || newBlind > MAX_BLIND_BET) return;
+      const raiseAmount = Number(payload.raiseAmount || payload.blindTier);
+      if (!RAISE_OPTIONS.includes(raiseAmount)) return;
+      const minRequired = getCallCostForPlayer(p, app.state.currentBlindBet);
+      if (raiseAmount <= minRequired || raiseAmount > p.coins) return;
+      const newBlind = p.seen ? (raiseAmount / 2) : raiseAmount;
+      if (newBlind <= app.state.currentBlindBet || newBlind > MAX_BLIND_BET) return;
       app.state.currentBlindBet = newBlind;
-      const req = getCallCostForPlayer(p, newBlind);
-      const pay = Math.min(req, p.coins);
+      const pay = Math.min(raiseAmount, p.coins);
       p.coins -= pay;
       p.totalBet += pay;
       app.state.pot += pay;
@@ -5193,9 +5200,9 @@
   function hostRunAI(ai) {
     const active = hostGetActiveSeats().filter(p => p.seatIdx !== ai.seatIdx);
     const ev = evaluateHand(ai.cards);
-    const higherTiers = BLIND_TIERS.filter(t => t > app.state.currentBlindBet);
     const canPK = app.state.roundCount >= 2 && active.length >= 1;
     const callCost = getCallCostForPlayer(ai, app.state.currentBlindBet);
+    const higherTiers = RAISE_OPTIONS.filter(amt => amt > callCost && amt <= ai.coins);
 
     let strength = 0.2;
     if (ev.type === 6) strength = 0.99;
@@ -5949,7 +5956,7 @@
     $('pot-amount').textContent = formatCoins(s.pot);
     $('meta-blind').textContent = s.currentBlindBet;
     $('meta-seen').textContent = s.currentBlindBet * 2;
-    $('meta-cap').textContent = `暗${MAX_BLIND_BET}/明${MAX_BLIND_BET * 2}`;
+    $('meta-cap').textContent = MAX_BLIND_BET;
     $('meta-round').textContent = `第 ${s.roundCount} 轮`;
     $('top-hand-progress').textContent = `第 ${s.currentHand} / ${s.settings.totalHands} 局`;
     $('seat-count-label').textContent = `座位 ${seatedPlayers.length}/10`;
@@ -6252,8 +6259,8 @@
     $('call-label').textContent = me && me.seen ? '明跟' : '闷跟';
     $('call-cost').textContent = isMyTurn ? `${Math.min(callCost, me.coins)}` : '--';
 
-    const higherTiers = BLIND_TIERS.filter(t => t > s.currentBlindBet);
-    btnRaise.disabled = !(isMyTurn && higherTiers.length > 0 && me.coins > callCost);
+    const validRaiseOptions = RAISE_OPTIONS.filter(amt => amt > callCost && me && amt <= me.coins);
+    btnRaise.disabled = !(isMyTurn && validRaiseOptions.length > 0);
 
     const canPK = isMyTurn && s.roundCount >= 2 && activeOthers.length >= 1;
     btnPk.disabled = !canPK;
@@ -6269,14 +6276,11 @@
         'repeating-conic-gradient(#1b5e3c 0 18deg, #ecd08d 18deg 30deg)',
         'repeating-conic-gradient(#173f66 0 18deg, #ecd08d 18deg 30deg)',
         'repeating-conic-gradient(#4c2266 0 18deg, #ecd08d 18deg 30deg)',
-        'repeating-conic-gradient(#8a2520 0 18deg, #f3dca0 18deg 30deg)',
-        'repeating-conic-gradient(#1e1e22 0 18deg, #e5be67 18deg 30deg)',
-        'repeating-conic-gradient(#9c6e1c 0 18deg, #fff3cf 18deg 30deg)'
+        'repeating-conic-gradient(#8a2520 0 18deg, #f3dca0 18deg 30deg)'
       ];
-      pop.innerHTML = BLIND_TIERS.map((tier, i) => {
-        const displayVal = me.seen ? tier * 2 : tier;
-        const disabled = tier <= s.currentBlindBet || displayVal > me.coins;
-        return `<button class="raise-chip-btn" style="background:${chipThemes[i % chipThemes.length]};" data-raise-tier="${tier}" ${disabled ? 'disabled' : ''}>${displayVal}</button>`;
+      pop.innerHTML = RAISE_OPTIONS.map((amt, i) => {
+        const disabled = amt <= callCost || amt > me.coins;
+        return `<button class="raise-chip-btn" style="background:${chipThemes[i % chipThemes.length]};" data-raise-tier="${amt}" ${disabled ? 'disabled' : ''}>${amt}</button>`;
       }).join('');
       pop.classList.add('show');
     } else {
@@ -7121,7 +7125,8 @@
       const chipBtn = e.target.closest('[data-raise-tier]');
       if (!chipBtn || chipBtn.disabled) return;
       app.raiseOpen = false;
-      sendPlayerAction({ action: 'raise', blindTier: Number(chipBtn.dataset.raiseTier) });
+      const amt = Number(chipBtn.dataset.raiseTier);
+      sendPlayerAction({ action: 'raise', raiseAmount: amt, blindTier: amt });
       renderAll();
     });
 
