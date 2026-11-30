@@ -90,7 +90,7 @@
     height: 100%;
     background-color: #070b09;
     background-image:
-      url('assets/table_bg.webp'),
+      var(--table-bg-img, url('assets/table_bg.webp')),
       radial-gradient(ellipse 85% 70% at 50% 42%, #13281e 0%, #09130f 55%, #050708 100%);
     background-size: cover, cover;
     background-position: center, center;
@@ -753,6 +753,75 @@
     opacity: 1;
     visibility: visible;
     transform: translateX(-50%) translateY(0);
+  }
+
+  /* VVVVIP Bashayu Grand Hand-Start Banner (Non-blocking, Room-wide) */
+  #vip-bashayu-banner {
+    position: fixed;
+    top: calc(58px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-22px) scale(0.95);
+    z-index: 165;
+    width: min(620px, 92vw);
+    padding: 13px 26px;
+    border-radius: 16px;
+    background: linear-gradient(125deg, rgba(16, 12, 6, 0.95) 0%, rgba(56, 40, 12, 0.97) 50%, rgba(16, 12, 6, 0.95) 100%);
+    border: 1.5px solid rgba(250, 224, 152, 0.9);
+    box-shadow:
+      0 18px 48px rgba(0, 0, 0, 0.85),
+      0 0 42px rgba(236, 194, 96, 0.45),
+      inset 0 1px 0 rgba(255, 250, 226, 0.65),
+      inset 0 -1px 0 rgba(186, 138, 42, 0.45);
+    text-align: center;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.38s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s ease;
+  }
+
+  #vip-bashayu-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 32%, rgba(255, 242, 192, 0.32) 50%, transparent 68%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  #vip-bashayu-banner.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+
+  #vip-bashayu-banner.show::after {
+    animation: vipSheenSweep 1.8s ease-in-out 0.15s 2;
+  }
+
+  @keyframes vipSheenSweep {
+    0%   { transform: translateX(-120%); }
+    100% { transform: translateX(120%); }
+  }
+
+  .vip-bashayu-kicker {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #e6c478;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+
+  .vip-bashayu-text {
+    font-family: var(--font-serif);
+    font-size: clamp(15px, 2.3vw, 22px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(180deg, #fffdf0 0%, #f5d68a 52%, #c99634 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.72));
   }
 
   /* Host Seat Manager Dropdown (Top Bar) */
@@ -3512,6 +3581,12 @@
 <!-- Room-wide Golden Prank Announcement Banner -->
 <div id="prank-announce-bar" aria-live="polite"></div>
 
+<!-- VVVVIP Bashayu Grand Hand-Start Banner -->
+<div id="vip-bashayu-banner" aria-live="polite">
+  <div class="vip-bashayu-kicker">MACAU VVVVIP SALON</div>
+  <div class="vip-bashayu-text">尊贵的 VVVVIP 巴沙鱼大人进入了对局</div>
+</div>
+
 <div id="toast-msg"></div>
 
 <script>
@@ -3557,22 +3632,29 @@
     }
   };
 
-  // Multi-extension resilient card_back loader (.webp -> .WEBP -> .png -> CSS 2D crimson-gold card back)
-  function resolveCardBackAsset() {
-    const candidates = ['assets/card_back.webp', 'assets/card_back.WEBP', 'assets/card_back.png'];
+  // Multi-extension resilient card_back & Bashayu VIP exclusive asset loader
+  const vipAssets = {
+    defaultCardBackUrl: null,
+    bashayuTableUrl: null,
+    bashayuCardUrl: null
+  };
+
+  function isBashayuName(name) {
+    return typeof name === 'string' && name.includes('巴沙鱼');
+  }
+
+  function probeFirstAsset(candidates, onSuccess, onFail) {
     let idx = 0;
     const tryNext = () => {
       if (idx >= candidates.length) {
-        document.documentElement.classList.remove('has-card-back-img');
-        document.documentElement.style.setProperty('--card-back-img', 'none');
+        if (onFail) onFail();
         return;
       }
       const url = candidates[idx++];
       const probe = new Image();
       probe.onload = () => {
         if (probe.naturalWidth > 0) {
-          document.documentElement.style.setProperty('--card-back-img', `url('${url}')`);
-          document.documentElement.classList.add('has-card-back-img');
+          if (onSuccess) onSuccess(url);
         } else {
           tryNext();
         }
@@ -3582,7 +3664,62 @@
     };
     tryNext();
   }
-  resolveCardBackAsset();
+
+  function syncBashayuTheme() {
+    const gameApp = $('game-app');
+    const inGame = !!(gameApp && gameApp.style.display !== 'none');
+    const seats = (inGame && viewState && Array.isArray(viewState.seats)) ? viewState.seats : [];
+    const meSeat = seats[app.mySeatIdx] || null;
+    const myCurrentName = (meSeat && meSeat.name) || app.myName || '';
+
+    // 1. Exclusive table background: STRICTLY visible ONLY to the local player whose nickname includes "巴沙鱼"
+    const useBashayuTable = inGame && isBashayuName(myCurrentName) && !!vipAssets.bashayuTableUrl;
+    document.documentElement.style.setProperty(
+      '--table-bg-img',
+      useBashayuTable ? `url('${vipAssets.bashayuTableUrl}')` : "url('assets/table_bg.webp')"
+    );
+
+    // 2. Exclusive card back: visible to ALL players in the room whenever ANY seated player includes "巴沙鱼"
+    const roomHasBashayu = inGame && seats.some(p => p && isBashayuName(p.name));
+    if (roomHasBashayu && vipAssets.bashayuCardUrl) {
+      document.documentElement.style.setProperty('--card-back-img', `url('${vipAssets.bashayuCardUrl}')`);
+      document.documentElement.classList.add('has-card-back-img');
+    } else if (vipAssets.defaultCardBackUrl) {
+      document.documentElement.style.setProperty('--card-back-img', `url('${vipAssets.defaultCardBackUrl}')`);
+      document.documentElement.classList.add('has-card-back-img');
+    } else {
+      document.documentElement.classList.remove('has-card-back-img');
+      document.documentElement.style.setProperty('--card-back-img', 'none');
+    }
+  }
+
+  function resolveCardBackAsset() {
+    probeFirstAsset(
+      ['assets/card_back.webp', 'assets/card_back.WEBP', 'assets/card_back.png'],
+      url => {
+        vipAssets.defaultCardBackUrl = url;
+        syncBashayuTheme();
+      },
+      () => {
+        vipAssets.defaultCardBackUrl = null;
+        syncBashayuTheme();
+      }
+    );
+    probeFirstAsset(
+      ['assets/bashayu_table.webp', 'assets/bashayu_table.WEBP', 'assets/bashayu_table.png', 'assets/bashayu_table.jpg'],
+      url => {
+        vipAssets.bashayuTableUrl = url;
+        syncBashayuTheme();
+      }
+    );
+    probeFirstAsset(
+      ['assets/bashayu_card.webp', 'assets/bashayu_card.WEBP', 'assets/bashayu_card.png', 'assets/bashayu_card.jpg'],
+      url => {
+        vipAssets.bashayuCardUrl = url;
+        syncBashayuTheme();
+      }
+    );
+  }
 
   const RANDOM_NAMES = [
     '阿蝶贵宾', '赌神高进', '澳门龙哥', '金花女王', '黑桃皇后',
@@ -4503,6 +4640,9 @@
     // Broadcast DEALING state first so seats show 0 cards, then play 3-round dealing animation
     hostBroadcastState();
     hostBroadcastEvent({ type: 'DEAL_FX', antes: anteEvents, dealOrder, intervalMs, flightMs });
+    if (app.state.seats.some(p => p && isBashayuName(p.name))) {
+      hostBroadcastEvent({ type: 'BASHAYU_VIP_ANNOUNCE' });
+    }
 
     app.dealFinishTimer = setTimeout(() => {
       if (app.state.phase !== 'DEALING') return;
@@ -5701,6 +5841,7 @@
     $('game-app').style.display = 'flex';
     $('room-code-text').textContent = app.mode === 'solo' ? '单机练习桌' : `房间: ${app.roomCode}`;
     $('btn-seat-mgr').style.display = app.mode === 'client' ? 'none' : 'inline-flex';
+    syncBashayuTheme();
     startTimerLoop();
   }
 
@@ -5720,9 +5861,11 @@
     $('topup-prank-modal').classList.remove('show');
     $('topup-prank-modal-2').classList.remove('show');
     $('prank-announce-bar').classList.remove('show');
+    $('vip-bashayu-banner').classList.remove('show');
     $('seats-layer').innerHTML = '';
     $('game-app').style.display = 'none';
     $('lobby-screen').style.display = 'flex';
+    syncBashayuTheme();
     clearLobbyStatus();
     setLobbyButtonsDisabled(false);
   }
@@ -5839,6 +5982,7 @@
     renderBattleLog(s.battleLog || []);
     renderDynamicSeats(s);
     renderActionBar(s);
+    syncBashayuTheme();
   }
 
   function renderLeaderboard(s, isHost) {
@@ -6586,9 +6730,24 @@
     }, 4500);
   }
 
+  let bashayuBannerTimer = null;
+  function showBashayuVIPBanner() {
+    const banner = $('vip-bashayu-banner');
+    if (!banner) return;
+    banner.classList.remove('show');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    clearTimeout(bashayuBannerTimer);
+    bashayuBannerTimer = setTimeout(() => {
+      banner.classList.remove('show');
+    }, 4500);
+  }
+
   function handleVisualEvent(evt) {
     if (!evt) return;
-    if (evt.type === 'PRANK_TOPUP') {
+    if (evt.type === 'BASHAYU_VIP_ANNOUNCE') {
+      showBashayuVIPBanner();
+    } else if (evt.type === 'PRANK_TOPUP') {
       showPrankAnnouncement(evt.name);
     } else if (evt.type === 'DICE_ROLL_FX') {
       playDiceOverlay(evt);
@@ -6720,6 +6879,7 @@
   }
 
   function bindEvents() {
+    resolveCardBackAsset();
     initPasscodeGate();
     initLobbyAvatarPicker();
     initLobbyTotalHandsPicker();
