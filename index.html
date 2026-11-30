@@ -119,6 +119,103 @@
     flex-shrink: 0;
   }
 
+  /* ================= VIP PASSCODE GATE (666) ================= */
+  #passcode-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: safe center;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse 86% 58% at 50% 24%, rgba(226, 188, 108, 0.18) 0%, rgba(15, 38, 28, 0.42) 48%, rgba(4, 7, 6, 0.92) 100%),
+      rgba(5, 8, 7, 0.86);
+    backdrop-filter: blur(18px) saturate(1.15);
+    -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    transition: opacity 0.32s ease, visibility 0.32s ease;
+  }
+
+  #passcode-gate.unlocked {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .gate-card {
+    width: min(370px, 92vw);
+    background: linear-gradient(165deg, rgba(18, 24, 21, 0.96) 0%, rgba(7, 10, 9, 0.98) 100%);
+    border: 1.5px solid rgba(226, 190, 118, 0.62);
+    border-radius: 22px;
+    padding: 28px 24px 24px;
+    text-align: center;
+    box-shadow:
+      0 32px 96px rgba(0, 0, 0, 0.92),
+      inset 0 1px 0 rgba(250, 231, 188, 0.32),
+      0 0 64px rgba(210, 170, 86, 0.18);
+  }
+
+  .gate-card.shake {
+    animation: gateShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  @keyframes gateShake {
+    10%, 90% { transform: translateX(-3px); }
+    20%, 80% { transform: translateX(5px); }
+    30%, 50%, 70% { transform: translateX(-6px); }
+    40%, 60% { transform: translateX(6px); }
+  }
+
+  .gate-lock-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, rgba(236, 206, 138, 0.2), rgba(154, 116, 40, 0.1));
+    border: 1px solid rgba(226, 190, 118, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold-bright);
+    box-shadow: 0 0 24px rgba(214, 178, 108, 0.22);
+  }
+
+  .gate-input {
+    width: 100%;
+    padding: 12px 16px;
+    margin: 14px 0 10px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(214, 178, 108, 0.44);
+    background: rgba(0, 0, 0, 0.56);
+    color: var(--gold-bright);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 8px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .gate-input::placeholder {
+    letter-spacing: 2px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #7d786d;
+  }
+
+  .gate-input:focus {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 0 3px rgba(214, 178, 108, 0.22);
+  }
+
+  .gate-error {
+    min-height: 18px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: #ff9c96;
+    font-weight: 600;
+  }
+
   /* ================= VIP ENTRY LOBBY ================= */
   #lobby-screen {
     position: fixed;
@@ -2838,6 +2935,21 @@
 <!-- Fullscreen 3D Casino Table Background -->
 <div class="bg-3d-table"></div>
 
+<!-- ==================== VIP PASSCODE GATE ==================== -->
+<div id="passcode-gate" role="dialog" aria-modal="true" aria-label="贵宾厅密码验证">
+  <div class="gate-card" id="gate-card">
+    <div class="gate-lock-icon">
+      <svg class="svg-ico" style="width:22px;height:22px;" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <div class="lobby-crest">VIP PRIVATE ACCESS</div>
+    <h1 class="lobby-title" style="font-size:24px;">阿蝶爱玩炸金花</h1>
+    <div class="lobby-sub" style="margin-bottom:4px;">私密贵宾厅 · 请输入通行密码进入</div>
+    <input id="gate-passcode-input" class="gate-input" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="请输入通行密码" />
+    <div class="gate-error" id="gate-error-msg"></div>
+    <button id="btn-gate-unlock" class="btn-gold" style="width:100%;">确认进入贵宾厅</button>
+  </div>
+</div>
+
 <!-- ==================== VIP ENTRY LOBBY ==================== -->
 <div id="lobby-screen">
   <div class="lobby-card">
@@ -2974,8 +3086,8 @@
       </div>
 
       <div class="table-meta-bar">
-        <span class="meta-pill">暗注 <strong id="meta-blind">10</strong> / 明注 <strong id="meta-seen">20</strong></span>
-        <span class="meta-pill">单注封顶 <strong id="meta-cap">200</strong></span>
+        <span class="meta-pill">暗注 <strong id="meta-blind">5</strong> / 明注 <strong id="meta-seen">10</strong></span>
+        <span class="meta-pill">单注封顶 <strong id="meta-cap">暗25/明50</strong></span>
         <span class="meta-pill">本局 <strong id="meta-round">第 0 轮</strong></span>
       </div>
 
@@ -3167,8 +3279,9 @@
         豹子 &gt; 同花顺 &gt; 金花（同花） &gt; 顺子 &gt; 对子 &gt; 散牌。<br/>
         顺子 QKA 最大，A23 最小；开启“235 吃豹子”时不同花色 2-3-5 可胜豹子。
       </p>
-      <p><strong>2. 暗注与明注：</strong><br/>
-        未看牌（闷牌）为<strong>暗注</strong>，看牌后为<strong>明注（暗注 × 2）</strong>。底注 10，暗注封顶 200。
+      <p><strong>2. 底分、底注与加注规则：</strong><br/>
+        初始底分 100，闲家开局扣底注 5，庄家首下 10（5 底注 + 5 首轮闷注）并跳过首轮行动，从庄家下家开始首轮。<br/>
+        未看牌（闷牌）为<strong>暗注</strong>，看牌后为<strong>明注（暗注 × 2）</strong>；明注加注档位 20 / 30 / 40 / 50（暗注 10 / 15 / 20 / 25）。
       </p>
       <p><strong>3. 比牌与亮牌保密规则：</strong><br/>
         · 第 2 轮起可支付双倍注额发起比牌，牌型完全相同时发起者判负。<br/>
@@ -3190,12 +3303,13 @@
    * 1. CONSTANTS & ASSETS MANIFEST (VERIFIED .webp)
    * ================================================================ */
   const MAX_SEATS = 10;
-  const ANTE = 10;
-  const BASE_BLIND_BET = 10;
-  const MAX_BLIND_BET = 200;
-  const BLIND_TIERS = [20, 40, 60, 100, 150, 200];
+  const ANTE = 5;
+  const DEALER_OPEN_BET = 10;
+  const BASE_BLIND_BET = 5;
+  const MAX_BLIND_BET = 25;
+  const BLIND_TIERS = [10, 15, 20, 25];
   const TURN_SECONDS = 25;
-  const INITIAL_COINS = 10000;
+  const INITIAL_COINS = 100;
   const PEER_PREFIX = 'ADIEZJH-';
 
   const SUITS = ['♠', '♥', '♣', '♦'];
@@ -3972,7 +4086,7 @@
   }
 
   function addVisualPotChips(amount) {
-    const n = amount >= 100 ? 3 : amount >= 40 ? 2 : 1;
+    const n = amount >= 30 ? 3 : amount >= 15 ? 2 : 1;
     for (let i = 0; i < n; i++) {
       if (app.state.potChips.length < 22) {
         app.state.potChips.push({
@@ -4123,20 +4237,23 @@
     app.state.seats.forEach(p => {
       if (!p) return;
       if (!p.bankrupt && p.coins >= ANTE) {
+        const isDealer = p.seatIdx === app.state.dealerSeat;
+        const openBet = isDealer ? Math.min(DEALER_OPEN_BET, p.coins) : ANTE;
         p.inHand = true;
         p.folded = false;
         p.eliminated = false;
         p.seen = false;
         p.publicReveal = false;
         p.revealedTo = new Set();
-        p.coins -= ANTE;
-        p.totalBet = ANTE;
+        p.coins -= openBet;
+        p.totalBet = openBet;
         p.cards = [app.deck.pop(), app.deck.pop(), app.deck.pop()];
-        p.lastAction = `底注 ${ANTE}`;
+        p.lastAction = isDealer ? `庄家首下 ${openBet}` : `底注 ${openBet}`;
         p.lastActionId = Date.now() + Math.random();
-        app.state.pot += ANTE;
-        addVisualPotChips(ANTE);
-        anteEvents.push({ seatIdx: p.seatIdx, amount: ANTE });
+        app.state.pot += openBet;
+        addVisualPotChips(openBet);
+        anteEvents.push({ seatIdx: p.seatIdx, amount: openBet });
+        if (isDealer) app.actedThisRound.add(p.seatIdx);
       } else {
         p.inHand = false;
         p.folded = false;
@@ -4162,7 +4279,7 @@
     const totalDealMs = dealOrder.length * 3 * intervalMs + flightMs + 260;
 
     const dealerObj = app.state.seats[app.state.dealerSeat];
-    hostPushLog(`第 ${app.state.currentHand}/${app.state.settings.totalHands} 局开始（${eligible.length} 人入局，庄家：${dealerObj ? dealerObj.name : '-'}），底注 ${ANTE}。`);
+    hostPushLog(`第 ${app.state.currentHand}/${app.state.settings.totalHands} 局开始（${eligible.length} 人入局，庄家：${dealerObj ? dealerObj.name : '-'} 首下 ${DEALER_OPEN_BET} 分并跳过首轮），闲家底注 ${ANTE} 分。`);
 
     // Broadcast DEALING state first so seats show 0 cards, then play 3-round dealing animation
     hostBroadcastState();
@@ -4248,9 +4365,9 @@
     if (!p) return;
 
     if (payload.action === 'refill') {
-      if (p.coins < 500 && (!p.inHand || app.state.phase === 'LOBBY')) {
+      if (p.coins < ANTE && (!p.inHand || app.state.phase === 'LOBBY')) {
         p.coins = INITIAL_COINS;
-        hostPushLog(`「${p.name}」补充了 ${formatCoins(INITIAL_COINS)} 金币。`);
+        hostPushLog(`「${p.name}」补充了 ${formatCoins(INITIAL_COINS)} 积分。`);
         hostBroadcastState();
       }
       return;
@@ -4692,7 +4809,7 @@
       if (ai.aiType === 'conservative') lookProb = 0.82;
       else if (ai.aiType === 'aggressive') lookProb = 0.45;
       else if (ai.aiType === 'blind') lookProb = app.state.roundCount >= 4 ? 0.4 : 0.12;
-      if (app.state.currentBlindBet >= 100) lookProb += 0.25;
+      if (app.state.currentBlindBet >= 20) lookProb += 0.25;
 
       if (Math.random() < lookProb) {
         hostHandleAction(ai.id, { action: 'look' });
@@ -4712,7 +4829,7 @@
     }
 
     if (ai.aiType === 'conservative') {
-      if (strength < 0.35 && (app.state.currentBlindBet >= 20 || Math.random() < 0.72)) return hostHandleAction(ai.id, { action: 'fold' });
+      if (strength < 0.35 && (app.state.currentBlindBet >= 10 || Math.random() < 0.72)) return hostHandleAction(ai.id, { action: 'fold' });
       if (strength >= 0.75 && higherTiers.length && Math.random() < 0.55) return hostHandleAction(ai.id, { action: 'raise', blindTier: higherTiers[0] });
       if (canPK && strength >= 0.52 && (app.state.roundCount >= 3 || active.length === 1) && Math.random() < 0.4) return hostHandleAction(ai.id, { action: 'pk', targetSeat: pick(active).seatIdx });
       return hostHandleAction(ai.id, { action: 'call' });
@@ -4720,7 +4837,7 @@
 
     if (ai.aiType === 'aggressive') {
       const bluff = Math.random() < 0.32;
-      if (strength < 0.28 && !bluff && app.state.currentBlindBet >= 60) return hostHandleAction(ai.id, { action: 'fold' });
+      if (strength < 0.28 && !bluff && app.state.currentBlindBet >= 20) return hostHandleAction(ai.id, { action: 'fold' });
       if ((strength >= 0.62 || bluff) && higherTiers.length && Math.random() < 0.52) {
         const tier = higherTiers[Math.min(higherTiers.length - 1, Math.random() < 0.3 ? 1 : 0)];
         return hostHandleAction(ai.id, { action: 'raise', blindTier: tier });
@@ -4731,7 +4848,7 @@
       return hostHandleAction(ai.id, { action: 'call' });
     }
 
-    if (strength < 0.32 && app.state.currentBlindBet >= 40 && Math.random() < 0.65) return hostHandleAction(ai.id, { action: 'fold' });
+    if (strength < 0.32 && app.state.currentBlindBet >= 15 && Math.random() < 0.65) return hostHandleAction(ai.id, { action: 'fold' });
     if (canPK && strength >= 0.48 && Math.random() < 0.35) return hostHandleAction(ai.id, { action: 'pk', targetSeat: pick(active).seatIdx });
     if (strength >= 0.72 && higherTiers.length && Math.random() < 0.45) return hostHandleAction(ai.id, { action: 'raise', blindTier: higherTiers[0] });
     return hostHandleAction(ai.id, { action: 'call' });
@@ -5418,7 +5535,7 @@
     $('pot-amount').textContent = formatCoins(s.pot);
     $('meta-blind').textContent = s.currentBlindBet;
     $('meta-seen').textContent = s.currentBlindBet * 2;
-    $('meta-cap').textContent = MAX_BLIND_BET;
+    $('meta-cap').textContent = `暗${MAX_BLIND_BET}/明${MAX_BLIND_BET * 2}`;
     $('meta-round').textContent = `第 ${s.roundCount} 轮`;
     $('top-hand-progress').textContent = `第 ${s.currentHand} / ${s.settings.totalHands} 局`;
     $('seat-count-label').textContent = `座位 ${seatedPlayers.length}/10`;
@@ -5890,7 +6007,7 @@
         const chip = document.createElement('div');
         chip.className = 'flying-chip';
         chip.style.background = chipThemes[(amount + i) % chipThemes.length];
-        chip.textContent = amount >= 100 ? amount : '';
+        chip.textContent = amount >= 10 ? amount : '';
 
         const x0 = fromXY.x + randInt(-14, 14) - 14;
         const y0 = fromXY.y + randInt(-12, 12) - 14;
@@ -6242,7 +6359,7 @@
       spawnDealingCards(order, evt.intervalMs || 220, evt.flightMs || 520);
     } else if (evt.type === 'CHIP_FX') {
       sound.playChip();
-      const count = evt.amount >= 100 ? 5 : evt.amount >= 40 ? 3 : 2;
+      const count = evt.amount >= 30 ? 5 : evt.amount >= 15 ? 3 : 2;
       spawnFlyingChips(getSeatCenterXY(evt.fromSeat), getPotCenterXY(), count, evt.amount);
     } else if (evt.type === 'SFX') {
       if (evt.sfx === 'deal') sound.playDeal();
@@ -6318,7 +6435,50 @@
     }
   }
 
+  function initPasscodeGate() {
+    const gate = $('passcode-gate');
+    const card = $('gate-card');
+    const input = $('gate-passcode-input');
+    const errEl = $('gate-error-msg');
+    const btn = $('btn-gate-unlock');
+    if (!gate || !input || !btn) return;
+
+    let unlocked = false;
+    try { unlocked = sessionStorage.getItem('adie_zjh_pass_ok') === '1'; } catch (e) {}
+    if (unlocked) {
+      gate.classList.add('unlocked');
+      gate.style.display = 'none';
+      return;
+    }
+
+    const verify = () => {
+      const val = (input.value || '').trim();
+      if (val === '666') {
+        try { sessionStorage.setItem('adie_zjh_pass_ok', '1'); } catch (e) {}
+        errEl.textContent = '';
+        sound.init();
+        gate.classList.add('unlocked');
+        setTimeout(() => { gate.style.display = 'none'; }, 340);
+      } else {
+        errEl.textContent = '密码不正确，请重新输入贵宾厅通行密码';
+        if (card) {
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
+        }
+        input.focus();
+        input.select();
+      }
+    };
+
+    btn.addEventListener('click', verify);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') verify(); });
+    input.addEventListener('input', () => { if (errEl.textContent) errEl.textContent = ''; });
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 120);
+  }
+
   function bindEvents() {
+    initPasscodeGate();
     initLobbyAvatarPicker();
     initLobbyTotalHandsPicker();
 
