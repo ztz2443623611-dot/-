@@ -72,61 +72,6 @@
     overflow: hidden;
   }
 
-  /* WeChat Golden Fullscreen Guide Overlay */
-  #wechat-fs-banner {
-    position: fixed;
-    inset: 0;
-    z-index: 260;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(5, 6, 8, 0.78);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    padding: 20px;
-  }
-
-  #wechat-fs-banner.show {
-    display: flex;
-    animation: pkFadeIn 0.28s ease-out;
-  }
-
-  .wechat-fs-card {
-    width: min(340px, 90vw);
-    background: linear-gradient(165deg, rgba(20, 22, 24, 0.96), rgba(9, 10, 12, 0.98));
-    border: 1.5px solid rgba(235, 200, 128, 0.68);
-    border-radius: 20px;
-    padding: 24px 22px 18px;
-    text-align: center;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9), 0 0 40px rgba(214, 178, 108, 0.18);
-  }
-
-  .wechat-fs-title {
-    font-family: var(--font-serif);
-    font-size: 19px;
-    font-weight: 900;
-    color: var(--gold-bright);
-    letter-spacing: 2px;
-    margin-bottom: 8px;
-  }
-
-  .wechat-fs-desc {
-    font-size: 12px;
-    color: #a6a094;
-    line-height: 1.6;
-    margin-bottom: 18px;
-  }
-
-  .wechat-fs-skip {
-    margin-top: 10px;
-    background: none;
-    border: none;
-    color: #848078;
-    font-size: 12px;
-    cursor: pointer;
-    text-decoration: underline;
-  }
-
   .lobby-disclaimer {
     margin-top: 14px;
     padding-top: 10px;
@@ -190,7 +135,7 @@
     background: linear-gradient(165deg, rgba(13, 17, 15, 0.92), rgba(6, 9, 8, 0.96));
     border: 1px solid rgba(220, 186, 118, 0.52);
     border-radius: 22px;
-    padding: 28px 26px 24px;
+    padding: 20px 24px 20px;
     box-shadow:
       0 32px 90px rgba(0, 0, 0, 0.88),
       inset 0 1px 0 rgba(250, 231, 188, 0.28),
@@ -203,14 +148,14 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 16px;
+    padding: 3px 14px;
     border-radius: 999px;
     border: 1px solid rgba(214, 178, 108, 0.42);
     background: rgba(198, 159, 79, 0.1);
     color: var(--gold-light);
     font-size: 11px;
     letter-spacing: 3px;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
 
   .lobby-title {
@@ -227,7 +172,7 @@
   .lobby-sub {
     font-size: 12px;
     color: #9b9587;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
     letter-spacing: 1.4px;
   }
 
@@ -2882,16 +2827,6 @@
 </style>
 </head>
 <body>
-
-<!-- WeChat Golden Fullscreen Guide Overlay -->
-<div id="wechat-fs-banner" role="dialog" aria-label="开启真全屏体验">
-  <div class="wechat-fs-card">
-    <div class="wechat-fs-title">开启真全屏沉浸体验</div>
-    <div class="wechat-fs-desc">点击下方按钮一键隐藏浏览器边缘白条，畅享澳门 VIP 贵宾厅 3D 全屏牌桌</div>
-    <button class="btn-gold" id="btn-wechat-enter-fs" style="width:100%;">开启真全屏体验</button>
-    <button class="wechat-fs-skip" id="btn-wechat-skip-fs" type="button">直接进入大厅</button>
-  </div>
-</div>
 
 <!-- Fullscreen 3D Casino Table Background -->
 <div class="bg-3d-table"></div>
@@ -6571,10 +6506,9 @@
     document.addEventListener('visibilitychange', handleResumeFromBackground);
     window.addEventListener('pageshow', handleResumeFromBackground);
 
-    // WeChat Built-in Browser Viewport Lock + No-Redirect Fullscreen System
+    // WeChat Built-in Browser Viewport Lock + Silent Fullscreen Helper
     const ua = navigator.userAgent || '';
     const isWeChat = /micromessenger/i.test(ua);
-    const isIOS = /iPhone|iPad|iPod/i.test(ua);
 
     if (isWeChat) {
       document.documentElement.classList.add('is-wechat');
@@ -6586,11 +6520,7 @@
       }, { passive: false });
     }
 
-    const showIOSWeChatTip = () => {
-      showToast('iOS 微信限制，若有大白边，请点右上角「...」选择「在浏览器/Safari中打开」', 4500);
-    };
-
-    const tryEnterFullscreen = (silent = false) => {
+    const tryEnterFullscreen = () => {
       const docEl = document.documentElement;
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
       if (fsEl) return;
@@ -6598,51 +6528,16 @@
       if (req) {
         try {
           const p = req.call(docEl);
-          if (p && typeof p.catch === 'function') {
-            p.catch(() => {
-              if (!silent) {
-                if (isWeChat && isIOS) showIOSWeChatTip();
-                else if (isWeChat) showToast('当前微信版本限制全屏，可点右上角「...」在默认浏览器打开', 4000);
-                else showToast('可点击浏览器菜单“添加到主屏幕”体验无白边真全屏', 3400);
-              }
-            });
-          }
-        } catch (err) {
-          if (!silent && isWeChat && isIOS) showIOSWeChatTip();
-        }
-      } else if (!silent) {
-        if (isWeChat && isIOS) showIOSWeChatTip();
-        else if (isWeChat) showToast('当前微信版本限制全屏，可点右上角「...」在默认浏览器打开', 4000);
-        else showToast('请点击浏览器菜单“添加到主屏幕”享受无白边真全屏', 3400);
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (err) {}
       }
     };
-
-    // Show prominent golden "开启真全屏体验" overlay on WeChat entry
-    const wechatBanner = $('wechat-fs-banner');
-    if (isWeChat && wechatBanner) {
-      wechatBanner.classList.add('show');
-    }
-    $('btn-wechat-enter-fs').addEventListener('click', () => {
-      unlockWeChatAudio();
-      wechatBanner.classList.remove('show');
-      tryEnterFullscreen(false);
-    });
-    $('btn-wechat-skip-fs').addEventListener('click', () => {
-      unlockWeChatAudio();
-      wechatBanner.classList.remove('show');
-    });
-
-    // Also attempt fullscreen on start/create/join/deal buttons for maximum WeChat edge-hiding
-    ['btn-solo-mode', 'btn-create-room', 'btn-join-room', 'btn-start-hand'].forEach(id => {
-      const b = $(id);
-      if (b) b.addEventListener('click', () => { if (isWeChat) tryEnterFullscreen(true); });
-    });
 
     // Top-bar One-click Fullscreen Toggle
     $('btn-fullscreen').addEventListener('click', () => {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
       if (!fsEl) {
-        tryEnterFullscreen(false);
+        tryEnterFullscreen();
       } else {
         const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
         if (exit) Promise.resolve(exit.call(document)).catch(() => {});
