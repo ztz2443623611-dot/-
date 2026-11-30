@@ -3520,7 +3520,7 @@
         未看牌（闷牌）为<strong>暗注</strong>，看牌后为<strong>明注（暗注 × 2）</strong>；固定加注档位为 10 / 20 / 30 / 40。
       </p>
       <p><strong>3. 比牌与亮牌保密规则：</strong><br/>
-        · 第 2 轮起可支付双倍注额发起比牌，牌型完全相同时发起者判负。<br/>
+        · 第 2 轮起可支付当前等额跟注费用（1 倍跟注价）发起比牌，牌型完全相同时发起者判负。<br/>
         · <strong>局中比牌仅限双方互看</strong>，其他在局玩家与旁观者看不到牌面，且到整局结束亦不向他人公开。<br/>
         · 仅在<strong>最后两名未弃牌玩家进行终局决胜比牌</strong>时，向全桌公开这两人的手牌。<br/>
         · 其余玩家全部弃牌、仅剩 1 人直接获胜时，赢家手牌全程保密绝不亮出。
@@ -4815,6 +4815,11 @@
     return p.seen ? blindBet * 2 : blindBet;
   }
 
+  // 比牌费用严格等于发起方当前状态的 1 倍跟注价格（单机与联机共用）
+  function getPKCostForPlayer(p, blindBet) {
+    return getCallCostForPlayer(p, blindBet);
+  }
+
   /**
    * 统一加注换算函数（单机练习桌与多人联机房间 100% 共用）：
    * - 基准状态为当前闷牌单注 blindBet（开局为 5）：闷牌跟注 = blindBet，明牌跟注 = blindBet * 2
@@ -4913,7 +4918,7 @@
       const activeBeforePK = hostGetActiveSeats();
       const isFinalPK = activeBeforePK.length === 2;
 
-      const req = callCost * 2;
+      const req = getPKCostForPlayer(p, app.state.currentBlindBet);
       const pay = Math.max(0, Math.min(req, p.coins));
       p.coins -= pay;
       p.totalBet += pay;
@@ -6269,7 +6274,7 @@
     const btnPk = $('btn-act-pk');
 
     const callCost = me ? getCallCostForPlayer(me, s.currentBlindBet) : s.currentBlindBet;
-    const pkCost = callCost * 2;
+    const pkCost = me ? getPKCostForPlayer(me, s.currentBlindBet) : s.currentBlindBet;
     const myCoins = me ? Math.max(0, Number(me.coins || 0)) : 0;
     const canAffordCall = myCoins > 0 && myCoins >= callCost;
     const isShortStackForcedPK = isMyTurn && !canAffordCall;
