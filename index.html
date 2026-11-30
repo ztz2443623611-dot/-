@@ -1796,18 +1796,6 @@
 
   #pk-cancel-bar.show { display: flex; }
 
-  .refill-btn {
-    background: linear-gradient(180deg, #ecd08d, #b88a32);
-    color: #1c1203;
-    border: 1px solid #fff1cc;
-    border-radius: 999px;
-    padding: 7px 15px;
-    font-size: 12px;
-    font-weight: 900;
-    cursor: pointer;
-    display: none;
-  }
-
   /* ================= FX LAYER: FLYING CARDS, CHIPS & SPARKLES ================= */
   #fx-layer {
     position: fixed;
@@ -2826,7 +2814,9 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
   }
 
-  /* ================= RESPONSIVE SCALING ================= */
+  /* ============================================================================
+   * 【模块 1：双端响应式样式与手机竖屏适配】
+   * ============================================================================ */
   @media (max-width: 900px) {
     :root { --vp-scale: 0.84; }
     .act-btn { min-width: 72px; height: 44px; font-size: 13px; padding: 0 10px; }
@@ -3378,7 +3368,6 @@
       <span>比牌</span>
       <small id="pk-cost">第2轮起</small>
     </button>
-    <button class="refill-btn" id="btn-refill-coins">领取救济金</button>
   </footer>
 </div>
 
@@ -3610,19 +3599,64 @@
 (() => {
   'use strict';
 
-  /* ================================================================
-   * 1. CONSTANTS & ASSETS MANIFEST (VERIFIED .webp)
-   * ================================================================ */
-  const MAX_SEATS = 10;
-  const ANTE = 5;
-  const DEALER_OPEN_BET = 10;
-  const BASE_BLIND_BET = 5;
-  const MAX_BLIND_BET = 40;
-  const RAISE_OPTIONS = [10, 20, 30, 40];
-  const BLIND_TIERS = RAISE_OPTIONS;
-  const TURN_SECONDS = 25;
-  const INITIAL_COINS = 100;
-  const PEER_PREFIX = 'ADIEZJH-';
+  /* ============================================================================
+   * 【模块 2：全局配置中心 GAME_CONFIG】
+   * 所有常用玩法数值、密码门禁、整蛊彩蛋文案、VIP 专属路径集中收口于此，改一处全局生效
+   * ============================================================================ */
+  const GAME_CONFIG = {
+    PASSCODE: '666',                       // 网页访问通行密码（同会话免重复输入）
+    STORAGE_SCHEMA_VERSION: 'v2026_100base', // 本地缓存版本号（升级可自动清理旧版残留）
+    MAX_SEATS: 10,                         // 牌桌最大座位数（2-10人动态围桌）
+    INITIAL_COINS: 100,                    // 每位玩家入场初始底分
+    ANTE: 5,                               // 普通闲家开局基础底注
+    DEALER_OPEN_BET: 10,                   // 庄家开局自动下注（5底注 + 5首轮闷注，跳过首轮）
+    BASE_BLIND_BET: 5,                     // 首轮基准闷注（明跟为暗注 × 2）
+    MAX_BLIND_BET: 40,                     // 单注封顶上限
+    RAISE_OPTIONS: [10, 20, 30, 40],       // 固定加注档位（单机与联机统一）
+    TURN_SECONDS: 25,                      // 单回合操作倒计时（秒）
+    PEER_PREFIX: 'ADIEZJH-',               // PeerJS 联机房间 ID 前缀
+    BGM_DEFAULT_SRC: './bgm.mp3',          // 默认背景音乐路径
+    DEFAULT_ASSETS: {
+      tableBg: 'assets/table_bg.webp',
+      cardBack: 'assets/card_back.webp',
+      fallbackAvatar: 'assets/avatar_1.webp'
+    },
+    VIP_SPECIAL: {
+      keyword: '巴沙鱼',                                       // 专属 VIP 昵称触发词（忽略空格匹配）
+      avatar: 'assets/bashayu_avatar.webp',                   // 专属头像（全桌同步可见）
+      tableBg: 'assets/bashayu_table.webp',                   // 专属牌桌（严格仅本人可见）
+      cardBack: 'assets/bashayu_card.webp',                   // 专属纸牌卡背（仅其名下暗牌可见）
+      welcomeBanner: '尊贵的 VVVVIP 巴沙鱼大人进入了对局',     // 仅第 1 局开局全房欢迎横幅
+      bannerDurationMs: 4500
+    },
+    TOPUP_PRANK: {
+      tiers: [
+        { id: '5元一副对A',   price: '5 元',  label: '一副对 A', supreme: false },
+        { id: '10元一副顺子', price: '10 元', label: '一副顺子', supreme: false },
+        { id: '20元一副金花', price: '20 元', label: '一副金花', supreme: false },
+        { id: '50元一副豹子', price: '50 元', label: '一副豹子', supreme: true  }
+      ],
+      stage1Title: '你还真想充啊？',
+      stage1Cancel: '算了，知道了',
+      stage1Insist: '坚持充值',
+      stage2Title: '还想充啊？',
+      stage2Close: '不充了 / 算了',
+      broadcastTemplate: name => `【公告】${name} 玩家正在偷偷氪金`,
+      bannerDurationMs: 4500
+    }
+  };
+
+  const MAX_SEATS = GAME_CONFIG.MAX_SEATS;
+  const ANTE = GAME_CONFIG.ANTE;
+  const DEALER_OPEN_BET = GAME_CONFIG.DEALER_OPEN_BET;
+  const BASE_BLIND_BET = GAME_CONFIG.BASE_BLIND_BET;
+  const MAX_BLIND_BET = GAME_CONFIG.MAX_BLIND_BET;
+  const RAISE_OPTIONS = GAME_CONFIG.RAISE_OPTIONS;
+  const TURN_SECONDS = GAME_CONFIG.TURN_SECONDS;
+  const INITIAL_COINS = GAME_CONFIG.INITIAL_COINS;
+  const PEER_PREFIX = GAME_CONFIG.PEER_PREFIX;
+  const BASHAYU_AVATAR_URL = GAME_CONFIG.VIP_SPECIAL.avatar;
+  const STORAGE_SCHEMA_VERSION = GAME_CONFIG.STORAGE_SCHEMA_VERSION;
 
   const SUITS = ['♠', '♥', '♣', '♦'];
   const RANK_LABELS = { 2:'2', 3:'3', 4:'4', 5:'5', 6:'6', 7:'7', 8:'8', 9:'9', 10:'10', 11:'J', 12:'Q', 13:'K', 14:'A' };
@@ -3651,6 +3685,10 @@
     }
   };
 
+  /* ============================================================================
+   * 【模块 6：专属 VIP 特权（巴沙鱼）、充值整蛊彩蛋与音效系统】
+   * 负责巴沙鱼专属头像/桌面/卡背探测与按归属渲染、Web Audio 音效 + MP3 背景音乐
+   * ============================================================================ */
   // Multi-extension resilient card_back & Bashayu VIP exclusive asset loader
   const vipAssets = {
     defaultCardBackUrl: null,
@@ -3658,9 +3696,6 @@
     bashayuCardUrl: null,
     bashayuAvatarUrl: null
   };
-
-  const BASHAYU_AVATAR_URL = 'assets/bashayu_avatar.webp';
-  const STORAGE_SCHEMA_VERSION = 'v2026_100base';
 
   function migrateLocalStorage() {
     try {
@@ -3681,7 +3716,7 @@
   }
 
   function isBashayuName(name) {
-    return typeof name === 'string' && name.replace(/\s+/g, '').includes('巴沙鱼');
+    return typeof name === 'string' && name.replace(/\s+/g, '').includes(GAME_CONFIG.VIP_SPECIAL.keyword);
   }
 
   function getEffectiveAvatar(name, fallbackAvatar) {
@@ -3689,10 +3724,6 @@
       return vipAssets.bashayuAvatarUrl || BASHAYU_AVATAR_URL;
     }
     return fallbackAvatar || AVATAR_LIST[0];
-  }
-
-  function resolvePlayerAvatar(name, fallbackAvatar) {
-    return getEffectiveAvatar(name, fallbackAvatar);
   }
 
   function probeFirstAsset(candidates, onSuccess, onFail) {
@@ -3724,11 +3755,11 @@
     const meSeat = seats[app.mySeatIdx] || null;
     const myCurrentName = (meSeat && meSeat.name) || app.myName || '';
 
-    // 1. Exclusive table background: STRICTLY visible ONLY to the local player whose nickname includes "巴沙鱼"
+    // 1. Exclusive table background: STRICTLY visible ONLY to the local player whose nickname includes VIP keyword
     const useBashayuTable = inGame && isBashayuName(myCurrentName) && !!vipAssets.bashayuTableUrl;
     document.documentElement.style.setProperty(
       '--table-bg-img',
-      useBashayuTable ? `url('${vipAssets.bashayuTableUrl}')` : "url('assets/table_bg.webp')"
+      useBashayuTable ? `url('${vipAssets.bashayuTableUrl}')` : `url('${GAME_CONFIG.DEFAULT_ASSETS.tableBg}')`
     );
 
     // 2. Default card back stays default card_back.webp; Bashayu card back is applied per-owner via .is-bashayu-card
@@ -3869,7 +3900,7 @@
       this.bgmAudio.loop = true;
       this.bgmAudio.volume = this.bgmVolume;
       this.bgmReady = false;
-      this.bgmSourceName = './bgm.mp3';
+      this.bgmSourceName = GAME_CONFIG.BGM_DEFAULT_SRC;
       this.bgmObjectUrl = null;
 
       this.bgmAudio.addEventListener('canplaythrough', () => {
@@ -3879,11 +3910,11 @@
       });
       this.bgmAudio.addEventListener('error', () => {
         this.bgmReady = false;
-        this._updateBgmText('未检测到 ./bgm.mp3（当前静音，可点击更换本地 MP3）');
+        this._updateBgmText(`未检测到 ${GAME_CONFIG.BGM_DEFAULT_SRC}（当前静音，可点击更换本地 MP3）`);
       });
 
-      // Attempt loading ./bgm.mp3 silently; stays silent if absent
-      this.bgmAudio.src = './bgm.mp3';
+      // Attempt loading default BGM silently; stays silent if absent
+      this.bgmAudio.src = GAME_CONFIG.BGM_DEFAULT_SRC;
     }
 
     _updateBgmText(txt) {
@@ -4171,9 +4202,9 @@
 
   const sound = new SoundEngine();
 
-  /* ================================================================
-   * 3. ZHA JIN HUA CARD & HAND EVALUATION ENGINE
-   * ================================================================ */
+  /* ============================================================================
+   * 【模块 4：核心牌局规则引擎（单机练习桌与多人联机房间 100% 共用同一套定庄、扣注、筹码风控、比牌亮牌计算逻辑）】
+   * ============================================================================ */
   function createShuffledDeck() {
     const deck = [];
     for (let s = 0; s < 4; s++) {
@@ -4358,7 +4389,7 @@
 
   function createPlayerObj({ seatIdx, id, name, avatar, isAI = false, aiType = null, isHost = false }) {
     const finalAvatar = isBashayuName(name)
-      ? resolvePlayerAvatar(name, pickUniqueAvatar(avatar))
+      ? getEffectiveAvatar(name, pickUniqueAvatar(avatar))
       : pickUniqueAvatar(avatar);
     return {
       seatIdx,
@@ -4789,15 +4820,6 @@
     const p = app.state.seats.find(s => s && s.id === playerId);
     if (!p) return;
 
-    if (payload.action === 'refill') {
-      if (p.coins < ANTE && (!p.inHand || app.state.phase === 'LOBBY')) {
-        p.coins = INITIAL_COINS;
-        hostPushLog(`「${p.name}」补充了 ${formatCoins(INITIAL_COINS)} 积分。`);
-        hostBroadcastState();
-      }
-      return;
-    }
-
     if (app.state.phase !== 'PLAYING') return;
     if (!p.inHand || p.folded || p.eliminated) return;
 
@@ -5047,61 +5069,6 @@
     hostScheduleReturnToLobby();
   }
 
-  function hostFinishByShowdown() {
-    clearTimeout(app.turnTimer);
-    clearTimeout(app.aiTimer);
-    const active = hostGetActiveSeats();
-    if (!active.length) {
-      app.state.phase = 'LOBBY';
-      hostBroadcastState();
-      return;
-    }
-
-    active.forEach(p => { p.publicReveal = true; });
-
-    const hasLeopard = active.some(p => evaluateHand(p.cards).type === 6);
-    const has235 = app.state.settings.allow235 && active.some(p => is235Offsuit(p.cards));
-
-    let winners = [];
-    if (hasLeopard && has235) {
-      winners = active.filter(p => is235Offsuit(p.cards));
-    } else {
-      winners = [active[0]];
-      for (let i = 1; i < active.length; i++) {
-        const cmp = compareHands(active[i].cards, winners[0].cards, false);
-        if (cmp > 0) winners = [active[i]];
-        else if (cmp === 0) winners.push(active[i]);
-      }
-    }
-
-    const totalPot = app.state.pot;
-    const share = Math.floor(totalPot / winners.length);
-    winners.forEach((w, idx) => {
-      w.coins += share + (idx === 0 ? totalPot - share * winners.length : 0);
-    });
-    if (winners[0]) app.state.lastWinnerSeat = winners[0].seatIdx;
-    app.state.pot = 0;
-    app.state.potChips = [];
-    app.state.phase = 'SHOWDOWN';
-    app.state.turnSeat = -1;
-    app.state.winnerInfo = {
-      winners: winners.map(w => ({
-        seatIdx: w.seatIdx,
-        name: w.name,
-        handLabel: `${evaluateHand(w.cards).label} (${formatCardsText(w.cards)})`
-      })),
-      potWon: totalPot,
-      showdownReveal: true
-    };
-    const allShowText = active.map(p => `「${p.name}」[${formatCardsText(p.cards)} · ${evaluateHand(p.cards).label}]`).join('，');
-    const names = winners.map(w => `「${w.name}」`).join('、');
-    hostPushLog(`封顶开牌：${names} 赢得 ${formatCoins(totalPot)}！亮牌：${allShowText}`, 'win');
-
-    hostBroadcastEvent({ type: 'WIN_FX', winnerSeats: winners.map(w => w.seatIdx), potWon: totalPot });
-    hostBroadcastState();
-    hostScheduleReturnToLobby();
-  }
-
   function hostTriggerMatchOver(reasonText) {
     clearTimeout(app.nextHandTimer);
     clearTimeout(app.turnTimer);
@@ -5296,9 +5263,10 @@
     return hostHandleAction(ai.id, { action: 'call' });
   }
 
-  /* ================================================================
-   * 8. STATE SANITIZATION & NETWORK BROADCAST (STRICT 4-RULE PRIVACY)
-   * ================================================================ */
+  /* ============================================================================
+   * 【模块 5：多人联机房间状态同步与广播】
+   * 负责按玩家视角严格脱敏、状态广播、PeerJS 房主/客户端建连与切后台自动重连
+   * ============================================================================ */
   function sanitizePKInfoFor(pkInfo, recipientId) {
     if (!pkInfo) return null;
     const attackerViewers = Array.isArray(pkInfo.attackerCardViewers)
@@ -6279,7 +6247,6 @@
     const btnCall = $('btn-act-call');
     const btnRaise = $('btn-act-raise');
     const btnPk = $('btn-act-pk');
-    const btnRefill = $('btn-refill-coins');
 
     const callCost = me ? getCallCostForPlayer(me, s.currentBlindBet) : s.currentBlindBet;
     const pkCost = callCost * 2;
@@ -6313,8 +6280,6 @@
     } else {
       $('pk-cost').textContent = `${me && !me.seen ? '闷开 ' : ''}${Math.min(pkCost, myCoins)}`;
     }
-
-    btnRefill.style.display = 'none';
 
     const pop = $('raise-popover');
     if (app.raiseOpen && !btnRaise.disabled) {
@@ -6827,25 +6792,27 @@
     const bar = $('prank-announce-bar');
     if (!bar) return;
     const cleanName = String(playerName || '贵宾').trim() || '贵宾';
-    bar.textContent = `【公告】${cleanName} 玩家正在偷偷氪金`;
+    bar.textContent = GAME_CONFIG.TOPUP_PRANK.broadcastTemplate(cleanName);
     bar.classList.add('show');
     clearTimeout(prankBannerTimer);
     prankBannerTimer = setTimeout(() => {
       bar.classList.remove('show');
-    }, 4500);
+    }, GAME_CONFIG.TOPUP_PRANK.bannerDurationMs);
   }
 
   let bashayuBannerTimer = null;
   function showBashayuVIPBanner() {
     const banner = $('vip-bashayu-banner');
     if (!banner) return;
+    const textEl = banner.querySelector('.vip-bashayu-text');
+    if (textEl) textEl.textContent = GAME_CONFIG.VIP_SPECIAL.welcomeBanner;
     banner.classList.remove('show');
     void banner.offsetWidth;
     banner.classList.add('show');
     clearTimeout(bashayuBannerTimer);
     bashayuBannerTimer = setTimeout(() => {
       banner.classList.remove('show');
-    }, 4500);
+    }, GAME_CONFIG.VIP_SPECIAL.bannerDurationMs);
   }
 
   function handleVisualEvent(evt) {
@@ -6883,9 +6850,10 @@
     }
   }
 
-  /* ================================================================
-   * 13. UI INITIALIZATION & EVENT BINDINGS
-   * ================================================================ */
+  /* ============================================================================
+   * 【模块 3：密码门禁与大厅交互】
+   * 负责 666 访问门禁（同会话免重复输入）、大厅头像/局数选择及全页面事件总装
+   * ============================================================================ */
   function initLobbyAvatarPicker() {
     let savedAvatar = '';
     try { savedAvatar = localStorage.getItem('adie_zjh_avatar') || ''; } catch (e) {}
@@ -6959,7 +6927,7 @@
 
     const verify = () => {
       const val = (input.value || '').trim();
-      if (val === '666') {
+      if (val === GAME_CONFIG.PASSCODE) {
         try { sessionStorage.setItem('adie_zjh_pass_ok', '1'); } catch (e) {}
         errEl.textContent = '';
         sound.init();
@@ -6998,10 +6966,32 @@
     }
   }
 
+  function initTopupPrankFromConfig() {
+    const grid = $('topup-tier-grid');
+    const cfg = GAME_CONFIG.TOPUP_PRANK;
+    if (grid && Array.isArray(cfg.tiers)) {
+      grid.innerHTML = cfg.tiers.map(t => `
+        <button type="button" class="topup-tier-card${t.supreme ? ' is-supreme' : ''}" data-topup-tier="${escapeHtml(t.id)}">
+          <span class="topup-tier-price">${escapeHtml(t.price)}</span>
+          <span class="topup-tier-name">${escapeHtml(t.label)}</span>
+          <span class="topup-tier-cta">立即充值</span>
+        </button>
+      `).join('');
+    }
+    const s1Title = document.querySelector('#topup-prank-modal .prank-big-title');
+    if (s1Title) s1Title.textContent = cfg.stage1Title;
+    if ($('btn-close-prank')) $('btn-close-prank').textContent = cfg.stage1Cancel;
+    if ($('btn-insist-topup')) $('btn-insist-topup').textContent = cfg.stage1Insist;
+    const s2Title = document.querySelector('#topup-prank-modal-2 .prank-big-title');
+    if (s2Title) s2Title.textContent = cfg.stage2Title;
+    if ($('btn-close-prank-2')) $('btn-close-prank-2').textContent = cfg.stage2Close;
+  }
+
   function bindEvents() {
     migrateLocalStorage();
     resolveCardBackAsset();
     initPasscodeGate();
+    initTopupPrankFromConfig();
     initLobbyAvatarPicker();
     initLobbyTotalHandsPicker();
 
@@ -7186,7 +7176,6 @@
     });
 
     $('btn-cancel-pk').addEventListener('click', () => { app.pkSelecting = false; renderAll(); });
-    $('btn-refill-coins').addEventListener('click', () => sendPlayerAction({ action: 'refill' }));
 
     window.addEventListener('resize', () => { if (viewState) renderDynamicSeats(viewState); });
 
