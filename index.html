@@ -3622,11 +3622,11 @@
       fallbackAvatar: 'assets/avatar_1.webp'
     },
     VIP_SPECIAL: {
-      keyword: '巴沙鱼',                                       // 专属 VIP 昵称触发词（忽略空格匹配）
-      avatar: 'assets/bashayu_avatar.webp',                   // 专属头像（全桌同步可见）
-      tableBg: 'assets/bashayu_table.webp',                   // 专属牌桌（严格仅本人可见）
-      cardBack: 'assets/bashayu_card.webp',                   // 专属纸牌卡背（仅其名下暗牌可见）
-      welcomeBanner: '尊贵的 VVVVIP 巴沙鱼大人进入了对局',     // 仅第 1 局开局全房欢迎横幅
+      keyword: '巴沙鱼',                                       // 专属 VIP 昵称触发词（忽略空格匹配，严格仅本地本人客户端生效）
+      avatar: 'assets/bashayu_avatar.webp',                   // 专属头像（严格仅本人客户端渲染）
+      tableBg: 'assets/bashayu_table.webp',                   // 专属牌桌（严格仅本人客户端渲染）
+      cardBack: 'assets/bashayu_card.webp',                   // 专属纸牌卡背（严格仅本人客户端渲染本人暗牌）
+      welcomeBanner: '尊贵的 VVVVIP 巴沙鱼大人进入了对局',     // 仅第 1 局开局在本人客户端弹出
       bannerDurationMs: 4500
     },
     TOPUP_PRANK: {
@@ -3719,8 +3719,16 @@
     return typeof name === 'string' && name.replace(/\s+/g, '').includes(GAME_CONFIG.VIP_SPECIAL.keyword);
   }
 
-  function getEffectiveAvatar(name, fallbackAvatar) {
-    if (isBashayuName(name)) {
+  // Strictly client-side check: whether the local logged-in player is Bashayu
+  function isLocalPlayerBashayu() {
+    const meSeat = (viewState && Array.isArray(viewState.seats)) ? viewState.seats[app.mySeatIdx] : null;
+    const myName = (meSeat && meSeat.name) || app.myName || '';
+    return isBashayuName(myName);
+  }
+
+  // Client-side only avatar resolver: ONLY render bashayu_avatar for self on local Bashayu's own screen
+  function getClientRenderAvatar(fallbackAvatar, isSelf) {
+    if (isSelf && isLocalPlayerBashayu()) {
       return vipAssets.bashayuAvatarUrl || BASHAYU_AVATAR_URL;
     }
     return fallbackAvatar || AVATAR_LIST[0];
@@ -4388,14 +4396,11 @@
   }
 
   function createPlayerObj({ seatIdx, id, name, avatar, isAI = false, aiType = null, isHost = false }) {
-    const finalAvatar = isBashayuName(name)
-      ? getEffectiveAvatar(name, pickUniqueAvatar(avatar))
-      : pickUniqueAvatar(avatar);
     return {
       seatIdx,
       id,
       name,
-      avatar: finalAvatar,
+      avatar: pickUniqueAvatar(avatar),
       isAI,
       aiType,
       isHost,
@@ -4437,7 +4442,7 @@
       seatIdx: 0,
       id: app.myId,
       name: app.myName,
-      avatar: getEffectiveAvatar(app.myName, app.myAvatar),
+      avatar: app.myAvatar,
       isHost: true
     });
     app.mySeatIdx = 0;
@@ -4611,7 +4616,7 @@
       app.state.winnerInfo = null;
       app.state.pkInfo = null;
 
-      const dicePlayers = eligible.map(p => ({ seatIdx: p.seatIdx, name: p.name, avatar: getEffectiveAvatar(p.name, p.avatar) }));
+      const dicePlayers = eligible.map(p => ({ seatIdx: p.seatIdx, name: p.name, avatar: p.avatar }));
       const perRoundMs = 2300;
       const finalHoldMs = 1350;
       const totalDiceMs = rounds.length * perRoundMs + finalHoldMs;
@@ -4737,9 +4742,6 @@
     // Broadcast DEALING state first so seats show 0 cards, then play 3-round dealing animation
     hostBroadcastState();
     hostBroadcastEvent({ type: 'DEAL_FX', antes: anteEvents, dealOrder, intervalMs, flightMs });
-    if (app.state.currentHand === 1 && app.state.seats.some(p => p && isBashayuName(p.name))) {
-      hostBroadcastEvent({ type: 'BASHAYU_VIP_ANNOUNCE' });
-    }
 
     app.dealFinishTimer = setTimeout(() => {
       if (app.state.phase !== 'DEALING') return;
@@ -4997,7 +4999,7 @@
         attackerId: p.id,
         attackerSeat: p.seatIdx,
         attackerName: p.name,
-        attackerAvatar: getEffectiveAvatar(p.name, p.avatar),
+        attackerAvatar: p.avatar,
         attackerSeen: !!p.seen,
         attackerCards: p.cards,
         attackerHandLabel: evalAttacker.label,
@@ -5005,7 +5007,7 @@
         defenderId: target.id,
         defenderSeat: target.seatIdx,
         defenderName: target.name,
-        defenderAvatar: getEffectiveAvatar(target.name, target.avatar),
+        defenderAvatar: target.avatar,
         defenderSeen: !!target.seen,
         defenderCards: target.cards,
         defenderHandLabel: evalDefender.label,
@@ -5119,7 +5121,7 @@
       rankings: ranked.map(p => ({
         id: p.id,
         name: p.name,
-        avatar: getEffectiveAvatar(p.name, p.avatar),
+        avatar: p.avatar,
         coins: p.coins,
         profit: p.coins - (p.initialCoins || INITIAL_COINS),
         bankrupt: !!p.bankrupt,
@@ -5388,7 +5390,7 @@
           seatIdx: p.seatIdx,
           id: p.id,
           name: p.name,
-          avatar: getEffectiveAvatar(p.name, p.avatar),
+          avatar: p.avatar,
           isAI: p.isAI,
           isHost: p.isHost,
           coins: p.coins,
@@ -5613,7 +5615,6 @@
         if (existing) {
           const oldId = existing.id;
           existing.id = conn.peer;
-          existing.avatar = getEffectiveAvatar(existing.name, existing.avatar);
           // Preserve mid-game PK visibility sets under new peerId
           app.state.seats.forEach(s => {
             if (s && s.revealedTo && s.revealedTo.has(oldId)) {
@@ -5766,7 +5767,7 @@
         const conn = peer.connect(PEER_PREFIX + targetCode, { reliable: true });
         app.hostConn = conn;
         conn.on('open', () => {
-          conn.send({ type: 'JOIN', name: app.myName, avatar: getEffectiveAvatar(app.myName, app.myAvatar), prevId });
+          conn.send({ type: 'JOIN', name: app.myName, avatar: app.myAvatar, prevId });
         });
         bindClientDataChannel(
           conn,
@@ -5857,7 +5858,7 @@
         conn.on('open', () => {
           if (settled) return;
           setLobbyStatus('loading', '<div class="spinner"></div><span>已连上房主，正在入座...</span>');
-          conn.send({ type: 'JOIN', name: app.myName, avatar: getEffectiveAvatar(app.myName, app.myAvatar) });
+          conn.send({ type: 'JOIN', name: app.myName, avatar: app.myAvatar });
         });
 
         bindClientDataChannel(
@@ -6048,7 +6049,7 @@
       $('mgr-roster').innerHTML = seatedPlayers.map(p => `
         <div class="mgr-row">
           <div class="mgr-row-left">
-            <img src="${getEffectiveAvatar(p.name, p.avatar)}" onerror="window.__avatarFallback(this)" alt="" />
+            <img src="${getClientRenderAvatar(p.avatar, p.id === app.myId)}" onerror="window.__avatarFallback(this)" alt="" />
             <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}${p.isHost ? ' (房主)' : ''}</span>
           </div>
           ${!p.isHost ? `<button class="mgr-kick" data-kick="${p.seatIdx}">移出</button>` : '<span style="font-size:11px;color:#8f8b80;">主机</span>'}
@@ -6086,7 +6087,7 @@
       return `
         <div class="${rowCls}">
           <div class="lb-rank ${rankCls}">${rankNum}</div>
-          <img class="lb-avatar" src="${getEffectiveAvatar(r.name, r.avatar)}" onerror="window.__avatarFallback(this)" alt="${escapeHtml(r.name)}" />
+          <img class="lb-avatar" src="${getClientRenderAvatar(r.avatar, r.id === app.myId)}" onerror="window.__avatarFallback(this)" alt="${escapeHtml(r.name)}" />
           <div class="lb-info">
             <div class="lb-name">${escapeHtml(r.name)} ${statusBadge}</div>
             <div class="lb-coins">最终积分：${formatCoins(r.coins)}</div>
@@ -6218,7 +6219,7 @@
           const isPremium = ev && ev.type >= 4; // 金花 / 同花顺 / 豹子
           const handTag = showFace ? `<div class="hand-rank-tag">${ev.label}</div>` : '';
           const stamp = p.eliminated ? `<div class="eliminated-stamp"><span>淘汰</span></div>` : '';
-          const isBashayuOwner = isBashayuName(p.name);
+          const isBashayuOwner = isSelf && isLocalPlayerBashayu();
           const rowCls = ['cards-row', showFace && !isSelf ? 'revealed-cards' : '', isPremium ? 'premium-hand' : ''].filter(Boolean).join(' ');
           cardsHtml = `<div class="seat-cards-box"><div class="${rowCls}">${cArr.map(c => renderCardHTML(c, showFace, isBashayuOwner)).join('')}${stamp}</div>${handTag}</div>`;
         }
@@ -6245,7 +6246,7 @@
           ${bankruptStampHtml}
           <div class="avatar-wrap">
             ${timerSvg}
-            <img class="avatar-img" src="${getEffectiveAvatar(p.name, p.avatar)}" onerror="window.__avatarFallback(this)" alt="${escapeHtml(p.name)}" />
+            <img class="avatar-img" src="${getClientRenderAvatar(p.avatar, isSelf)}" onerror="window.__avatarFallback(this)" alt="${escapeHtml(p.name)}" />
             ${p.isHost ? '<span class="host-dot">房主</span>' : ''}
             ${s.dealerSeat === p.seatIdx ? '<span class="dealer-badge">庄</span>' : ''}
           </div>
@@ -6406,9 +6407,8 @@
         const delay = (round * order.length + pIdx) * intervalMs;
         const tid = setTimeout(() => {
           const target = getSeatCenterXY(seatIdx);
-          const targetSeatObj = viewState && viewState.seats ? viewState.seats[seatIdx] : null;
           const card = document.createElement('div');
-          card.className = (targetSeatObj && isBashayuName(targetSeatObj.name)) ? 'flying-card is-bashayu-card' : 'flying-card';
+          card.className = (isLocalPlayerBashayu() && seatIdx === app.mySeatIdx) ? 'flying-card is-bashayu-card' : 'flying-card';
           const x0 = center.x - 17;
           const y0 = center.y - 24;
           const x2 = target.x - 17 + (round - 1) * 12;
@@ -6541,12 +6541,12 @@
     delete leftAvImg.dataset.fbStep;
     delete leftAvImg.dataset.origSrc;
     leftAvImg.onerror = function() { window.__avatarFallback(this); };
-    leftAvImg.src = getEffectiveAvatar(pkInfo.attackerName, pkInfo.attackerAvatar);
+    leftAvImg.src = getClientRenderAvatar(pkInfo.attackerAvatar, pkInfo.attackerSeat === app.mySeatIdx);
     $('pk-left-name').textContent = pkInfo.attackerName;
     delete rightAvImg.dataset.fbStep;
     delete rightAvImg.dataset.origSrc;
     rightAvImg.onerror = function() { window.__avatarFallback(this); };
-    rightAvImg.src = getEffectiveAvatar(pkInfo.defenderName, pkInfo.defenderAvatar);
+    rightAvImg.src = getClientRenderAvatar(pkInfo.defenderAvatar, pkInfo.defenderSeat === app.mySeatIdx);
     $('pk-right-name').textContent = pkInfo.defenderName;
 
     const showAttacker = typeof pkInfo.attackerCardsVisible === 'boolean' ? pkInfo.attackerCardsVisible : !!pkInfo.cardsVisible;
@@ -6572,8 +6572,8 @@
         : '局中私密比牌 · 手牌保密';
     }
 
-    const leftBacks = [null, null, null].map(() => renderCardHTML(null, false, isBashayuName(pkInfo.attackerName))).join('');
-    const rightBacks = [null, null, null].map(() => renderCardHTML(null, false, isBashayuName(pkInfo.defenderName))).join('');
+    const leftBacks = [null, null, null].map(() => renderCardHTML(null, false, isLocalPlayerBashayu() && pkInfo.attackerSeat === app.mySeatIdx)).join('');
+    const rightBacks = [null, null, null].map(() => renderCardHTML(null, false, isLocalPlayerBashayu() && pkInfo.defenderSeat === app.mySeatIdx)).join('');
     leftCardsEl.className = 'pk-cards-row';
     rightCardsEl.className = 'pk-cards-row';
     leftCardsEl.innerHTML = leftBacks;
@@ -6711,7 +6711,7 @@
       <div class="dice-slot" data-dice-seat="${p.seatIdx}">
         <div class="dice-dealer-crown">庄</div>
         <div class="dice-player-head">
-          <img class="dice-player-avatar" src="${getEffectiveAvatar(p.name, p.avatar)}" onerror="window.__avatarFallback(this)" alt="" />
+          <img class="dice-player-avatar" src="${getClientRenderAvatar(p.avatar, p.seatIdx === app.mySeatIdx)}" onerror="window.__avatarFallback(this)" alt="" />
           <span class="dice-player-name">${escapeHtml(p.name)}</span>
         </div>
         <div class="dice-stage-3d">
@@ -6845,14 +6845,15 @@
 
   function handleVisualEvent(evt) {
     if (!evt) return;
-    if (evt.type === 'BASHAYU_VIP_ANNOUNCE') {
-      showBashayuVIPBanner();
-    } else if (evt.type === 'PRANK_TOPUP') {
+    if (evt.type === 'PRANK_TOPUP') {
       showPrankAnnouncement(evt.name);
     } else if (evt.type === 'DICE_ROLL_FX') {
       playDiceOverlay(evt);
     } else if (evt.type === 'DEAL_FX') {
       closeDiceOverlay();
+      if (viewState && viewState.currentHand === 1 && isLocalPlayerBashayu()) {
+        showBashayuVIPBanner();
+      }
       sound.playChip();
       const potXY = getPotCenterXY();
       (evt.antes || []).forEach(a => spawnFlyingChips(getSeatCenterXY(a.seatIdx), potXY, 1, a.amount));
