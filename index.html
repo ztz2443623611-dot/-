@@ -611,6 +611,119 @@
   .top-btn.icon-only { width: 32px; padding: 0; justify-content: center; }
   #btn-leave .leave-txt { display: none; }
 
+  /* Top-bar VIP Top-up Prank Button */
+  .top-btn-topup {
+    background: linear-gradient(180deg, rgba(226, 186, 100, 0.24), rgba(140, 102, 30, 0.22));
+    border-color: rgba(238, 202, 126, 0.68);
+    color: var(--gold-bright);
+    padding: 0 9px;
+    gap: 4px;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.25);
+  }
+
+  .top-btn-topup:hover {
+    background: linear-gradient(180deg, rgba(238, 202, 122, 0.36), rgba(164, 122, 38, 0.32));
+    border-color: #fff0c4;
+  }
+
+  /* VIP Top-up Prank Option Card & Modal */
+  .topup-option-card {
+    background: linear-gradient(155deg, rgba(44, 34, 16, 0.92), rgba(16, 13, 8, 0.98));
+    border: 1.5px solid rgba(238, 202, 124, 0.68);
+    border-radius: 16px;
+    padding: 18px 16px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 245, 214, 0.28);
+    transition: transform 0.14s, border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .topup-option-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold-bright);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78), 0 0 28px rgba(226, 186, 100, 0.28);
+  }
+
+  .topup-option-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #1c1203;
+    background: linear-gradient(180deg, #fae7bc, #c69a42);
+    border-radius: 999px;
+    padding: 2px 11px;
+    margin-bottom: 10px;
+  }
+
+  .topup-option-title {
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--gold-bright);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .topup-option-sub {
+    font-size: 12px;
+    color: #b8af9b;
+    margin-bottom: 16px;
+  }
+
+  .prank-big-title {
+    font-family: var(--font-serif);
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(180deg, #fff9e6 0%, #ecc774 58%, #b38328 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 12px 0 10px;
+  }
+
+  .prank-sub-desc {
+    font-size: 13px;
+    color: #bdb5a4;
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+
+  /* Room-wide Golden Prank Announcement Banner (Non-blocking) */
+  #prank-announce-bar {
+    position: fixed;
+    top: calc(54px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-18px);
+    z-index: 160;
+    max-width: min(520px, 92vw);
+    padding: 9px 22px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(24, 18, 8, 0.94) 0%, rgba(56, 40, 14, 0.96) 50%, rgba(24, 18, 8, 0.94) 100%);
+    border: 1.5px solid rgba(248, 218, 142, 0.85);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.78), 0 0 28px rgba(234, 194, 102, 0.42), inset 0 1px 0 rgba(255, 250, 226, 0.45);
+    color: #fff6d9;
+    font-family: var(--font-serif);
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.32s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s ease;
+  }
+
+  #prank-announce-bar.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+  }
+
   /* Host Seat Manager Dropdown (Top Bar) */
   #seat-mgr-menu {
     position: fixed;
@@ -2796,6 +2909,17 @@
       font-weight: 800;
     }
     #btn-leave .leave-txt { display: inline; }
+    .top-btn-topup {
+      height: 26px;
+      padding: 0 6px;
+      gap: 2px;
+      font-size: 10px;
+    }
+    #prank-announce-bar {
+      top: calc(48px + env(safe-area-inset-top));
+      font-size: 12px;
+      padding: 7px 15px;
+    }
 
     .action-bar {
       height: calc(106px + env(safe-area-inset-bottom));
@@ -2827,11 +2951,13 @@
 
   @media (max-width: 400px) and (orientation: portrait) {
     .top-controls { gap: 2px; }
-    .top-btn.icon-only { width: 23px; height: 25px; }
+    .top-btn.icon-only { width: 22px; height: 25px; }
     .svg-ico { width: 12px; height: 12px; }
-    .room-badge { max-width: 70px; padding: 2px 5px; font-size: 9px; }
-    .hand-progress-pill { padding: 2px 5px; font-size: 9px; }
-    #btn-leave { padding: 0 6px; font-size: 9px; height: 25px; }
+    .room-badge { max-width: 64px; padding: 2px 4px; font-size: 9px; }
+    .hand-progress-pill { padding: 2px 4px; font-size: 9px; }
+    .top-btn-topup { height: 25px; padding: 0 5px; font-size: 9px; }
+    .top-btn-topup .svg-ico { display: none; }
+    #btn-leave { padding: 0 5px; font-size: 9px; height: 25px; }
   }
 
   /* Ultra-Compact Mobile Landscape (WeChat / iPhone / Android Landscape <= 500px height) */
@@ -3020,6 +3146,10 @@
       <button class="top-btn" id="btn-seat-mgr" style="display:none;" title="添加/减少AI与座位管理">
         <svg class="svg-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span class="btn-txt" id="seat-count-label">座位 1/10</span>
+      </button>
+      <button class="top-btn top-btn-topup" id="btn-vip-topup" title="VIP 趣味充值">
+        <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5a3 2 0 0 0-6 0c0 1.4 1.5 2 3 2.5s3 1.1 3 2.5a3 2 0 0 1-6 0"/></svg>
+        <span>充值</span>
       </button>
       <button class="top-btn icon-only" id="btn-battle-log" title="展开/收起战报">
         <svg class="svg-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -3292,6 +3422,35 @@
     </div>
   </div>
 </div>
+
+<!-- VIP Top-up Prank Option Modal -->
+<div class="modal-backdrop" id="topup-modal">
+  <div class="modal-box" style="max-width:380px;">
+    <div class="modal-header">
+      <h3>VIP 尊享充值</h3>
+      <button class="modal-close" data-close="topup-modal">&times;</button>
+    </div>
+    <div class="topup-option-card" id="btn-topup-leopard" role="button" tabindex="0">
+      <div class="topup-option-tag">MACAU VIP 限时尊享</div>
+      <div class="topup-option-title">充值一百元可得一副豹子</div>
+      <div class="topup-option-sub">贵宾厅专属发牌通道 · 一键直达天牌</div>
+      <button type="button" class="btn-gold" style="width:100%;">立即充值</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIP Top-up Prank Reveal Modal (Self Only) -->
+<div class="modal-backdrop" id="topup-prank-modal">
+  <div class="modal-box" style="max-width:360px; text-align:center;">
+    <div class="lobby-crest" style="margin-bottom:4px;">VIP 温馨提示</div>
+    <div class="prank-big-title">你还真想充啊？</div>
+    <div class="prank-sub-desc">本游戏仅供好友纯娱乐，绝无充值与作弊功能，<br/>而且刚才已经全房通告啦～</div>
+    <button type="button" class="btn-gold" id="btn-close-prank" style="width:100%;">算了 / 知道了</button>
+  </div>
+</div>
+
+<!-- Room-wide Golden Prank Announcement Banner -->
+<div id="prank-announce-bar" aria-live="polite"></div>
 
 <div id="toast-msg"></div>
 
@@ -5213,6 +5372,10 @@
         hostBroadcastState();
       } else if (msg.type === 'ACTION') {
         hostHandleAction(conn.peer, msg.payload);
+      } else if (msg.type === 'PRANK_TOPUP') {
+        const p = app.state.seats.find(s => s && s.id === conn.peer);
+        const nick = p ? p.name : String(msg.name || '贵宾').trim().slice(0, 10) || '贵宾';
+        hostBroadcastEvent({ type: 'PRANK_TOPUP', name: nick });
       }
     });
 
@@ -5493,6 +5656,9 @@
     $('battle-log-drawer').classList.remove('show');
     $('winner-toast').classList.remove('show');
     $('leaderboard-overlay').classList.remove('show');
+    $('topup-modal').classList.remove('show');
+    $('topup-prank-modal').classList.remove('show');
+    $('prank-announce-bar').classList.remove('show');
     $('seats-layer').innerHTML = '';
     $('game-app').style.display = 'none';
     $('lobby-screen').style.display = 'flex';
@@ -6346,9 +6512,24 @@
     app.diceOverlayTimers.push(setTimeout(() => closeDiceOverlay(), totalMs));
   }
 
+  let prankBannerTimer = null;
+  function showPrankAnnouncement(playerName) {
+    const bar = $('prank-announce-bar');
+    if (!bar) return;
+    const cleanName = String(playerName || '贵宾').trim() || '贵宾';
+    bar.textContent = `【公告】${cleanName} 玩家正在偷偷氪金`;
+    bar.classList.add('show');
+    clearTimeout(prankBannerTimer);
+    prankBannerTimer = setTimeout(() => {
+      bar.classList.remove('show');
+    }, 4500);
+  }
+
   function handleVisualEvent(evt) {
     if (!evt) return;
-    if (evt.type === 'DICE_ROLL_FX') {
+    if (evt.type === 'PRANK_TOPUP') {
+      showPrankAnnouncement(evt.name);
+    } else if (evt.type === 'DICE_ROLL_FX') {
       playDiceOverlay(evt);
     } else if (evt.type === 'DEAL_FX') {
       closeDiceOverlay();
@@ -6551,6 +6732,28 @@
 
     $('btn-settings').addEventListener('click', () => $('settings-modal').classList.add('show'));
     $('btn-rules').addEventListener('click', () => $('rules-modal').classList.add('show'));
+    $('btn-vip-topup').addEventListener('click', () => {
+      $('seat-mgr-menu').classList.remove('show');
+      $('battle-log-drawer').classList.remove('show');
+      $('topup-modal').classList.add('show');
+    });
+    $('btn-topup-leopard').addEventListener('click', () => {
+      sound.init();
+      $('topup-modal').classList.remove('show');
+      $('topup-prank-modal').classList.add('show');
+      const meSeat = viewState && viewState.seats ? viewState.seats[app.mySeatIdx] : null;
+      const myNick = (meSeat && meSeat.name) || app.myName || '贵宾';
+      if (app.mode === 'client') {
+        if (app.hostConn && app.hostConn.open) {
+          try { app.hostConn.send({ type: 'PRANK_TOPUP', name: myNick }); } catch (e) {}
+        } else {
+          showPrankAnnouncement(myNick);
+        }
+      } else {
+        hostBroadcastEvent({ type: 'PRANK_TOPUP', name: myNick });
+      }
+    });
+    $('btn-close-prank').addEventListener('click', () => $('topup-prank-modal').classList.remove('show'));
     $('btn-leave').addEventListener('click', () => {
       if (confirm('确定要退出当前牌桌返回贵宾大厅吗？')) leaveGameToLobby();
     });
