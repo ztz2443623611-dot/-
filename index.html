@@ -3281,7 +3281,7 @@
     </div>
 
     <div id="lobby-status" class="status-box"></div>
-    <p class="lobby-disclaimer">免责声明：本游戏仅供好友间纯虚拟积分娱乐，无任何充值、兑换及提现功能，严禁传播，严禁用于任何形式的赌博行为。 · v2.4</p>
+    <p class="lobby-disclaimer">免责声明：本游戏仅供好友间纯虚拟积分娱乐，无任何充值、兑换及提现功能，严禁传播，严禁用于任何形式的赌博行为。 · v2.5</p>
   </div>
 </div>
 
@@ -3681,7 +3681,7 @@
       keyword: '巴沙鱼',                                       // 专属 VIP 昵称触发词（忽略空格匹配，严格仅本地本人客户端生效）
       avatar: 'assets/bashayu_avatar.webp',                   // 专属头像（严格仅本人客户端渲染）
       tableBg: 'assets/bashayu_table.webp?v=24',              // 专属牌桌（严格仅本人客户端渲染，含缓存版本号）
-      cardBack: 'assets/bashayu_card.webp',                   // 专属纸牌卡背（严格仅本人客户端渲染本人暗牌）
+      cardBack: 'assets/bashayu_card.webp?v=25',              // 专属纸牌卡背（严格仅本人客户端渲染本人暗牌，含缓存版本号）
       welcomeBanner: '尊贵的 VVVVIP 巴沙鱼大人进入了对局',     // 仅第 1 局开局在本人客户端弹出
       bannerDurationMs: 4500
     },
@@ -3865,7 +3865,7 @@
       }
     );
     probeFirstAsset(
-      ['assets/bashayu_card.webp', 'assets/bashayu_card.WEBP', 'assets/bashayu_card.png', 'assets/bashayu_card.jpg'],
+      [GAME_CONFIG.VIP_SPECIAL.cardBack, 'assets/bashayu_card.webp', 'assets/bashayu_card.WEBP', 'assets/bashayu_card.png', 'assets/bashayu_card.jpg'],
       url => {
         vipAssets.bashayuCardUrl = url;
         syncBashayuTheme();
